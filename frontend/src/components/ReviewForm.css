@@ -1,0 +1,195 @@
+/* ReviewForm.css */
+
+.review-form-section {
+    padding: 60px 0;
+    background: var(--deep-ocean, #050505);
+}
+
+.review-form-container {
+    max-width: 650px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+.review-form-box {
+    background: #111;
+    padding: 32px;
+    border-radius: 16px;
+    border: 1px solid #222;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.review-form-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0 0 24px 0;
+    color: white;
+    text-align: center;
+}
+
+.review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* INPUTS */
+.review-form-input,
+.review-form-textarea,
+.review-form-select {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    padding: 14px 16px;
+    border-radius: 10px;
+    color: white;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: all 0.3s ease;
+}
+
+.review-form-input:focus,
+.review-form-textarea:focus,
+.review-form-select:focus {
+    outline: none;
+    border-color: var(--ice-blue, #3b82f6);
+    background: #222;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.review-form-input::placeholder,
+.review-form-textarea::placeholder {
+    color: #666;
+}
+
+.review-form-textarea {
+    min-height: 140px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+/* RATING ROW */
+.review-form-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.review-form-label {
+    color: #aaa;
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.review-form-select {
+    padding: 10px 14px;
+    cursor: pointer;
+    min-width: 140px;
+}
+
+.review-form-select option {
+    background: #1a1a1a;
+    color: white;
+}
+
+
+.review-form-btn {
+    background: var(--ice-blue, #3b82f6);
+    color: white;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    align-self: flex-end;
+}
+
+.review-form-btn:hover {
+    background: var(--ice-light, #60a5fa);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+}
+
+.review-form-btn:active {
+    transform: translateY(0);
+}
+
+/* MESSAGE */
+.review-form-message {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 500;
+    animation: slideIn 0.3s ease;
+}
+
+.review-form-message.success {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.review-form-message.error {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* INFO BOX (для неавторизованных) */
+.review-form-info {
+    text-align: center;
+    padding: 40px 24px;
+    color: #666;
+}
+
+.review-form-info-link {
+    color: var(--ice-blue, #3b82f6);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.review-form-info-link:hover {
+    color: var(--ice-light, #60a5fa);
+    text-decoration: underline;
+}
+
+/* RESPONSIVE */
+@media (max-width: 640px) {
+    .review-form-section {
+        padding: 40px 0;
+    }
+    
+    .review-form-box {
+        padding: 24px;
+    }
+    
+    .review-form-title {
+        font-size: 1.5rem;
+    }
+    
+    .review-form-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .review-form-btn {
+        width: 100%;
+        align-self: stretch;
+    }
+}

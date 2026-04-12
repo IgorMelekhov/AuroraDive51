@@ -1,0 +1,214 @@
+/* ReviewList.css */
+
+.reviews-section {
+    padding: 60px 0;
+    background: #080808;
+}
+
+.reviews-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+.reviews-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 48px;
+    color: white;
+    position: relative;
+}
+
+.reviews-title::after {
+    content: '';
+    position: absolute;
+    bottom: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, var(--ice-blue, #3b82f6), transparent);
+    border-radius: 2px;
+}
+
+/* REVIEWS GRID */
+.reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+/* REVIEW CARD */
+.review-card {
+    background: #111;
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px solid #222;
+    transition: all 0.3s ease;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.review-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--ice-blue, #3b82f6);
+    box-shadow: 0 12px 40px rgba(59, 130, 246, 0.15);
+}
+
+/* REVIEW HEADER */
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+}
+
+.review-author {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: white;
+}
+
+.review-stars {
+    color: #fbbf24;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+}
+
+/* REVIEW CONTENT */
+.review-topic {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--ice-blue, #3b82f6);
+    margin: 0 0 12px 0;
+    line-height: 1.4;
+}
+
+.review-content {
+    color: #aaa;
+    font-style: italic;
+    line-height: 1.7;
+    margin-bottom: 16px;
+    flex-grow: 1;
+    font-size: 0.95rem;
+}
+
+.review-content::before {
+    content: '"';
+    color: var(--ice-blue, #3b82f6);
+    font-size: 2rem;
+    opacity: 0.3;
+    line-height: 0;
+    margin-right: 4px;
+}
+
+.review-date {
+    font-size: 0.85rem;
+    color: #555;
+    margin-top: auto;
+}
+
+/* LOADER */
+.reviews-loader {
+    text-align: center;
+    color: #888;
+    padding: 80px 20px;
+    font-size: 1.1rem;
+}
+
+.reviews-loader-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #222;
+    border-top-color: var(--ice-blue, #3b82f6);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 16px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* PAGINATION */
+.reviews-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    margin-top: 48px;
+}
+
+.reviews-pagination-btn {
+    background: var(--ice-blue, #3b82f6);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.reviews-pagination-btn:hover:not(:disabled) {
+    background: var(--ice-light, #60a5fa);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+}
+
+.reviews-pagination-btn:disabled {
+    background: #222;
+    color: #555;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.reviews-pagination-info {
+    color: #888;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+/* RESPONSIVE */
+@media (max-width: 968px) {
+    .reviews-title {
+        font-size: 2rem;
+    }
+    
+    .reviews-grid {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+    }
+}
+
+@media (max-width: 640px) {
+    .reviews-section {
+        padding: 40px 0;
+    }
+    
+    .reviews-title {
+        font-size: 1.8rem;
+        margin-bottom: 32px;
+    }
+    
+    .reviews-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .review-card {
+        padding: 20px;
+    }
+    
+    .reviews-pagination {
+        gap: 16px;
+    }
+    
+    .reviews-pagination-btn {
+        padding: 10px 16px;
+        font-size: 0.85rem;
+    }
+}

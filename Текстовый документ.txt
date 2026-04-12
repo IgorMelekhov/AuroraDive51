@@ -1,0 +1,8 @@
+python -m venv venv
+venv\Scripts\activate.bat
+pip install django djangorestframework mysqlclient pyjwt
+python manage.py runserver
+python manage.py migrate
+
+
+Бубра12211212

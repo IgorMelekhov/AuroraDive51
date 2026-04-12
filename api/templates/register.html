@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Тестовая регистрация</title>
+    <style>
+        body { font-family: sans-serif; max-width: 500px; margin: auto; padding: 20px; }
+        form { display: flex; flex-direction: column; gap: 10px; }
+        input { padding: 8px; }
+        button { padding: 10px; cursor: pointer; }
+        #response { margin-top: 20px; padding: 10px; border: 1px solid #ccc; background-color: #f9f9f9; }
+    </style>
+</head>
+<body>
+
+    <h1>Форма регистрации</h1>
+    <p>Эта форма отправит POST-запрос на <code>/api/users/register/</code></p>
+
+    <form id="registerForm">
+        <input type="text" name="name" placeholder="Имя" required>
+        <input type="text" name="surname" placeholder="Фамилия" required>
+        <input type="text" name="patronymic" placeholder="Отчество" required>
+        <input type="email" name="email" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Пароль" required>
+        <input type="text" name="phone_number" placeholder="Номер телефона" required>
+        <input type="date" name="date_of_birth" placeholder="Дата рождения" required>
+        <button type="submit">Зарегистрироваться</button>
+    </form>
+
+    <div id="response">
+        <h3>Ответ от сервера:</h3>
+        <pre><code id="responseData">...ожидание отправки...</code></pre>
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async function (event) {
+            event.preventDefault(); // Предотвращаем стандартную отправку формы
+
+            const form = event.target;
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            const responseElement = document.getElementById('responseData');
+            responseElement.textContent = 'Отправка...';
+
+            try {
+                const response = await fetch('/api/users/register/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        // Django CSRF-токен, если он вам понадобится в будущем
+                        // 'X-CSRFToken': '{{ csrf_token }}' 
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                responseElement.textContent = JSON.stringify(result, null, 2);
+
+                if (response.ok) {
+                    responseElement.style.color = 'green';
+                } else {
+                    responseElement.style.color = 'red';
+                }
+
+            } catch (error) {
+                responseElement.textContent = `Ошибка: ${error.message}`;
+                responseElement.style.color = 'red';
+            }
+        });
+    </script>
+
+</body>
+</html>
