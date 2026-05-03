@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import document_template_list_view, equipment_by_type_view, equipment_type_list_view, profile_full_view, profile_order_view, profile_update_view, qualification_list_view, review_create_view, souvenir_detail_view, souvenir_list_view, upload_qualification_view, upload_user_document_view, user_register_view, login_view, logout_view, activity_list_view, activity_create_view, \
+from .views import delete_document_view, delete_qualification_view, document_template_list_view, download_qualification_view, equipment_by_type_view, equipment_type_list_view, order_cancel_view, order_qr_view, password_reset_confirm_view, password_reset_request_view, profile_full_view, profile_order_view, profile_update_view, qualification_list_view, review_create_view, simulate_payment_view, souvenir_detail_view, souvenir_list_view, upload_qualification_view, upload_user_document_view, user_register_view, login_view, logout_view, activity_list_view, activity_create_view, \
     activity_detail_view, equipment_list_view, equipment_detail_view, booking_cancel_view
 from .views import discount_list_view, discount_detail_view,news_list_view, news_detail_view,review_list_view,review_detail_view
 from .views import booking_create_view, order_create_view
@@ -35,5 +35,13 @@ urlpatterns = [
     path('equipment-types/', equipment_type_list_view, name='api-equipment-types'),
     path('equipment/by-type/<int:type_id>/', equipment_by_type_view, name='api-equipment-by-type'),
     path('profile/orders/', profile_order_view, name='profile-orders'),
+    path('qualification/<int:qual_id>/delete/', delete_qualification_view, name='delete_qualification_view'),
+    path('qualification/<int:qual_id>/download/', download_qualification_view, name='download_qualification_view'),
+    path('document/<int:doc_id>/delete/', delete_document_view, name='delete_document_view'),
+    path('order/<int:order_id>/qr/', order_qr_view, name='order-qr'),
+    path('payment/simulate/', simulate_payment_view, name='payment-simulate'),
+    path('password-reset/request/', password_reset_request_view, name='password-reset-request'),
+    path('password-reset/confirm/', password_reset_confirm_view, name='password-reset-confirm'),
+    path('order/<int:order_id>/cancel/', order_cancel_view, name='order-cancel'),
 ]
 if settings.DEBUG: urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -4,8 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import './Header.css';
 import { STATIC_IMAGES } from '../constants/images'
 import Wave from 'react-wavify';
+import api from '../api/axios';
 
-const Header = ({ user }) => {
+const Header = ({ user, setUser }) => {
     const navigate = useNavigate();
     const handleLogout = async () => {
         try {
@@ -40,7 +41,7 @@ const Header = ({ user }) => {
                                 </button>
                             </>
                         ) : (
-                            <button className="header-login-btn" onClick={() => navigate('/login')}>
+                            <button className="header-greeting" onClick={() => navigate('/login')}>
                                 Войти
                             </button>
                         )}

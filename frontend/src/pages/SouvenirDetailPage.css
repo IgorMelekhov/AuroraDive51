@@ -1,0 +1,250 @@
+/* ===================================
+   SOUVENIRDETAILPAGE.CSS
+   =================================== */
+
+.souvenir-detail-container {
+    min-height: 100vh;
+    padding: var(--spacing-xl) var(--spacing-md);
+}
+
+.souvenir-detail-grid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-xl);
+}
+
+/* === ИЗОБРАЖЕНИЕ === */
+.souvenir-detail-image-section {
+    position: relative;
+    z-index: 2;
+}
+
+.souvenir-detail-image {
+    width: 100%;
+    height: 500px;
+    object-fit: cover;
+    border-radius: var(--border-radius-lg);
+    background: #222;
+}
+
+/* === ИНФОРМАЦИЯ === */
+.souvenir-detail-info {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-lg);
+    position: relative;
+    z-index: 2;
+}
+
+.souvenir-detail-title {
+    font-size: 2.5rem;
+    margin-bottom: var(--spacing-md);
+}
+
+.souvenir-detail-description {
+    color: var(--ice-gray);
+    line-height: 1.8;
+    margin-bottom: var(--spacing-lg);
+}
+
+/* === ЦЕНА === */
+.souvenir-detail-price-section {
+    margin-bottom: var(--spacing-lg);
+    padding: var(--spacing-md);
+    background: rgba(59, 130, 246, 0.1);
+    border-radius: var(--border-radius);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.souvenir-detail-price {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--ice-blue);
+    margin-bottom: var(--spacing-xs);
+}
+
+.souvenir-detail-old-price {
+    text-decoration: line-through;
+    color: var(--ice-gray);
+    font-size: 1.25rem;
+    margin-left: var(--spacing-sm);
+}
+
+/* === КОЛИЧЕСТВО === */
+.souvenir-detail-quantity {
+    margin-bottom: var(--spacing-lg);
+}
+
+.souvenir-detail-quantity-label {
+    display: block;
+    margin-bottom: var(--spacing-sm);
+    color: var(--ice-gray);
+}
+
+.souvenir-detail-quantity-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.souvenir-detail-quantity-btn {
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid var(--ice-blue);
+    color: var(--ice-blue);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.souvenir-detail-quantity-btn:hover {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+.souvenir-detail-quantity-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    min-width: 60px;
+    text-align: center;
+}
+
+/* === НАЛИЧИЕ === */
+.souvenir-detail-stock {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-lg);
+}
+
+.souvenir-detail-stock.in-stock {
+    color: var(--success);
+}
+
+.souvenir-detail-stock.low-stock {
+    color: var(--warning);
+}
+
+.souvenir-detail-stock.out-of-stock {
+    color: var(--error);
+}
+
+/* === КНОПКИ === */
+.souvenir-detail-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.souvenir-detail-btn {
+    flex: 1;
+    padding: 16px;
+    border-radius: var(--border-radius-sm);
+    font-weight: 700;
+    font-size: 1.125rem;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    border: none;
+    text-decoration: none;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xs);
+}
+
+.souvenir-detail-btn-primary {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+.souvenir-detail-btn-primary:hover {
+    background: var(--ice-light);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-blue);
+}
+
+.souvenir-detail-btn-secondary {
+    background: transparent;
+    border: 1px solid var(--ice-blue);
+    color: var(--ice-blue);
+}
+
+.souvenir-detail-btn-secondary:hover {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+.souvenir-detail-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* === ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ === */
+.souvenir-detail-extra {
+    margin-top: var(--spacing-xl);
+    padding-top: var(--spacing-lg);
+    border-top: 1px solid var(--card-border);
+}
+
+.souvenir-detail-extra-title {
+    font-size: 1.25rem;
+    margin-bottom: var(--spacing-md);
+}
+
+.souvenir-detail-extra-list {
+    list-style: none;
+    padding: 0;
+}
+
+.souvenir-detail-extra-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) 0;
+    color: var(--ice-gray);
+}
+
+.souvenir-detail-extra-icon {
+    color: var(--ice-blue);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 968px) {
+    .souvenir-detail-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .souvenir-detail-title {
+        font-size: 2rem;
+    }
+    
+    .souvenir-detail-image {
+        height: 350px;
+    }
+}
+
+@media (max-width: 640px) {
+    .souvenir-detail-container {
+        padding: var(--spacing-md);
+    }
+    
+    .souvenir-detail-title {
+        font-size: 1.75rem;
+    }
+    
+    .souvenir-detail-price {
+        font-size: 2rem;
+    }
+    
+    .souvenir-detail-actions {
+        flex-direction: column;
+    }
+}

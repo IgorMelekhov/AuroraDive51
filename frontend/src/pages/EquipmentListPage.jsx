@@ -1,11 +1,15 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
+import toast from 'react-hot-toast';
+import './EquipmentListPage.css';
+import { getImageUrl } from '../utils/imageHelper';
 
 const EquipmentListPage = () => {
     const [gear, setGear] = useState([]);
     const [types, setTypes] = useState([]);
     const [selectedType, setSelectedType] = useState('all');
+    const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -15,12 +19,12 @@ const EquipmentListPage = () => {
         ]).then(([gearRes, typesRes]) => {
             setGear(gearRes.data);
             setTypes(typesRes.data);
-        })
-        .catch(error => {
-            console.error(error);
-            toast.error('Не удалось загрузить туры. Проверьте подключение'); 
             setLoading(false);
-        });;
+        }).catch(error => {
+            console.error(error);
+            toast.error('Не удалось загрузить снаряжение');
+            setLoading(false);
+        });
     }, []);
 
     const groupedGear = useMemo(() => {
@@ -37,31 +41,40 @@ const EquipmentListPage = () => {
     }, [gear, selectedType]);
 
     const renderCard = (item, showType = false) => (
-        <div key={item.id} style={styles.card} onClick={() => navigate(`/gear/${item.id}`)}>
-            <div style={styles.imgWrapper}>
-                {item.equipment_detail_view_image ? (
-                    <img
-                        src={`http://localhost:8000${item.equipment_detail_view_image}`}
-                        alt={item.title}
-                        style={styles.img}
-                    />
-                ) : (
-                    <div style={styles.noImage}>Нет фото</div>
-                )}
+        <div key={item.id} className="equipment-card" onClick={() => navigate(`/gear/${item.id}`)}>
+            {item.equipment_detail_view_image ? (
+                <img
+                    src={getImageUrl(item.equipment_detail_view_image)}
+                    alt={item.title}
+                    className="equipment-image"
+                />
+            ) : (
+                <div className="equipment-image" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#222' }}>
+                    Нет фото
+                </div>
+            )}
+            <div className="equipment-content">
+                <h3 className="equipment-name">{item.title}</h3>
+                {showType && <p className="equipment-type">{item.type}</p>}
+                <div className="equipment-footer">
+                    <button className="equipment-btn">Подробнее</button>
+                </div>
             </div>
-            <h3>{item.title}</h3>
-            {showType && <p style={{ color: '#3b82f6', fontSize: '0.9rem' }}>{item.type}</p>}
-            <button style={styles.btn}>Подробнее</button>
         </div>
     );
 
-    return (
-        <div style={styles.container}>
-            <h1 style={{ textAlign: 'center', marginBottom: '20px' }}>Наше снаряжение</h1>
+    if (loading) return <div className="loader">Загрузка снаряжения...</div>;
 
-            <div style={styles.filterBar}>
+    return (
+        <div className="equipment-container">
+            <div className="equipment-header">
+                <h1 className="equipment-title">Наше снаряжение</h1>
+                <p className="equipment-subtitle">Профессиональное оборудование для подводного плавания</p>
+            </div>
+
+            <div className="equipment-filters">
                 <button
-                    style={selectedType === 'all' ? styles.activeFilter : styles.filter}
+                    className={`equipment-filter-btn ${selectedType === 'all' ? 'active' : ''}`}
                     onClick={() => setSelectedType('all')}
                 >
                     Всё снаряжение
@@ -69,7 +82,7 @@ const EquipmentListPage = () => {
                 {types.map(type => (
                     <button
                         key={type.id}
-                        style={selectedType === type.id ? styles.activeFilter : styles.filter}
+                        className={`equipment-filter-btn ${selectedType === type.id ? 'active' : ''}`}
                         onClick={() => setSelectedType(type.id)}
                     >
                         {type.name}
@@ -78,15 +91,17 @@ const EquipmentListPage = () => {
             </div>
 
             {selectedType !== 'all' ? (
-                <div style={styles.grid}>
+                <div className="equipment-grid">
                     {filteredGear.map(item => renderCard(item, true))}
                 </div>
             ) : (
                 <div>
                     {Object.entries(groupedGear).map(([typeName, typeData]) => (
-                        <div key={typeName} style={styles.section}>
-                            <h2 style={styles.typeHeader}>{typeName}</h2>
-                            <div style={styles.grid}>
+                        <div key={typeName} style={{ marginBottom: '60px' }}>
+                            <h2 style={{ fontSize: '2rem', marginBottom: '24px', color: '#3b82f6' }}>
+                                {typeName}
+                            </h2>
+                            <div className="equipment-grid">
                                 {typeData.items.map(item => renderCard(item, false))}
                             </div>
                         </div>
@@ -95,21 +110,6 @@ const EquipmentListPage = () => {
             )}
         </div>
     );
-};
-
-const styles = {
-    container: { background: '#050505', color: 'white', minHeight: '100vh', padding: '40px' },
-    filterBar: { display: 'flex', gap: '10px', marginBottom: '30px', flexWrap: 'wrap', justifyContent: 'center' },
-    filter: { background: '#111', color: '#888', border: '1px solid #333', padding: '10px 20px', borderRadius: '20px', cursor: 'pointer', fontSize: '0.9rem', transition: '0.3s' },
-    activeFilter: { background: '#2563eb', color: 'white', border: '1px solid #2563eb', padding: '10px 20px', borderRadius: '20px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 'bold' },
-    section: { marginBottom: '50px' },
-    typeHeader: { borderBottom: '2px solid #2563eb', paddingBottom: '10px', marginBottom: '20px', color: '#3b82f6', fontSize: '1.5rem' },
-    grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px' },
-    card: { background: '#111', padding: '20px', borderRadius: '15px', border: '1px solid #222', textAlign: 'center', cursor: 'pointer', transition: 'transform 0.2s, border-color 0.2s' },
-    imgWrapper: { width: '100%', height: '180px', background: '#1a1a1a', borderRadius: '10px', overflow: 'hidden', marginBottom: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-    img: { width: '100%', height: '100%', objectFit: 'cover' },
-    noImage: { color: '#555', fontSize: '0.9rem' },
-    btn: { background: '#2563eb', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', marginTop: '10px', cursor: 'pointer', width: '100%', fontWeight: 'bold' }
 };
 
 export default EquipmentListPage;

@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 import os
 from pathlib import Path
+from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,8 +26,6 @@ SECRET_KEY = 'django-insecure-2-x!_ptmluv6buk_wv=0k+&(-f4g)m^5a1zp3kr9r#aujg=@x%
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
-
-ALLOWED_HOSTS = []
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
@@ -45,6 +44,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'config.cors_middleware.SimpleCorsMiddleware',
+    #'config.debug_middleware.DebugMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -83,8 +84,8 @@ DATABASES = {
      'default': {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': 'auroradive',
-        'USER': 'aurora_app',  
-        'PASSWORD': 'aurora_app@123', 
+        'USER': 'aurora_app',
+        'PASSWORD': 'aurora_app@123',
         'HOST': '127.0.0.1',
         'PORT': '3306',
         'OPTIONS': {
@@ -125,26 +126,108 @@ USE_I18N = True
 USE_TZ = True
 
 AUTH_USER_MODEL = 'api.User'
+
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = Path(BASE_DIR) / 'staticfiles'
+FRONTEND_DIR = Path(BASE_DIR) / 'frontend' / 'dist'
+STATICFILES_DIRS = [FRONTEND_DIR] if FRONTEND_DIR.exists() else []
 
 # Default primary key field type
-# https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ========== PROXY НАСТРОЙКИ (для ngrok) ==========
+
+USE_X_FORWARDED_HOST = True
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# ========== ХОСТЫ ==========
+
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'silent-overstep-unseen.ngrok-free.dev',
+    '.ngrok-free.dev',
+    '.loca.lt',
+]
+
+# ========== SESSION COOKIES ==========
+
+SESSION_COOKIE_DOMAIN = None
+SESSION_COOKIE_SAMESITE = 'None'
+SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_HTTPONLY = True
+
+# ========== CSRF COOKIES ==========
+
+CSRF_COOKIE_DOMAIN = None
+CSRF_COOKIE_SAMESITE = 'None'
+CSRF_COOKIE_SECURE = True
+CSRF_COOKIE_HTTPONLY = False
+
+# ========== CORS НАСТРОЙКИ ==========
 
 CORS_ALLOW_CREDENTIALS = True
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
+
+# Конкретные origins (для localhost)
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://silent-overstep-unseen.ngrok-free.dev",
 ]
 
-# Чтобы куки работали на HTTP и разных портах
-SESSION_COOKIE_SAMESITE = 'Lax'
-CSRF_COOKIE_SAMESITE = 'Lax'
-SESSION_COOKIE_SECURE = False
-CSRF_COOKIE_SECURE = False
+# Для ЛЮБОГО ngrok URL (регулярное выражение)
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://.*\.ngrok-free\.dev$",
+    r"^https://.*\.ngrok\.io$",
+    r"^https://.*\.loca\.lt$",
+]
+FRONTEND_URL = 'http://localhost:8000'
+# Разрешенные заголовки (для картинок важно!)
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+    'range',
+    'content-range',
+]
+
+# Заголовки которые можно читать (для картинок)
+CORS_EXPOSE_HEADERS = [
+    'content-type',
+    'content-length',
+    'content-range',
+]
+
+# ========== CSRF НАСТРОЙКИ ==========
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://silent-overstep-unseen.ngrok-free.dev",
+    "https://*.ngrok-free.dev",
+    "https://*.ngrok.io",
+    'https://*.loca.lt'
+]
+
+
+# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# DEFAULT_FROM_EMAIL = 'noreply@auroradive51.ru'
+# EMAIL_SUBJECT_PREFIX = '[AuroraDive] '
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = config('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD')
+DEFAULT_FROM_EMAIL = config('EMAIL_HOST_USER')
+EMAIL_TIMEOUT = 10

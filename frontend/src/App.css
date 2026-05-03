@@ -1,8 +1,0 @@
-input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    cursor: pointer;
-}
-
-input[type="date"] {
-    color-scheme: dark; 
-}

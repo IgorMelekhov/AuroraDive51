@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
-import './NewsList.css';  
+import './NewsList.css';
+import { getImageUrl } from '../utils/imageHelper';  
 
 const NewsList = () => {
     const [news, setNews] = useState([]);
@@ -47,7 +48,7 @@ const NewsList = () => {
                                     <div className="news-card-image-wrapper">
                                         {item.images && item.images.length > 0 ? (
                                             <img
-                                                src={`http://localhost:8000${item.images[0]}`}
+                                                src={getImageUrl(item.images[0])}
                                                 alt={item.title}
                                                 className="news-card-image"
                                             />

@@ -3,17 +3,30 @@ import api from '../api/axios';
 import { ShoppingCart, Package, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
+import './ShopPage.css';
+import { getImageUrl } from '../utils/imageHelper';
+import PaymentModal from '../components/PaymentModal'; // ✅ ДОБАВЛЕНО
 
 const ShopPage = ({ user, cart, setCart }) => {
     const [items, setItems] = useState([]);
     const [status, setStatus] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [isCheckingOut, setIsCheckingOut] = useState(false); // ✅ ДОБАВЛЕНО
+    const [paymentModal, setPaymentModal] = useState({ isOpen: false, order: null });
+    const navigate = useNavigate();
 
     useEffect(() => {
-        api.get('souvenirs/').then(res => setItems(res.data.results || res.data))
-        .catch(err => {
-            console.error('Error loading souvenirs:', err);
-            toast.error('Не удалось загрузить сувениры. Проверьте подключение');
-        });
+        api.get('souvenirs/')
+            .then(res => {
+                const data = res.data.results || res.data;
+                setItems(data);
+                setLoading(false);
+            })
+            .catch(err => {
+                console.error('Error loading souvenirs:', err);
+                toast.error('Не удалось загрузить сувениры');
+                setLoading(false);
+            });
     }, []);
 
     const addToCart = (product) => {
@@ -23,106 +36,294 @@ const ShopPage = ({ user, cart, setCart }) => {
         } else {
             setCart([...cart, { ...product, quantity: 1 }]);
         }
+        toast.success(`${product.title} добавлен в корзину`);
     };
 
     const removeFromCart = (id) => setCart(cart.filter(c => c.id !== id));
 
+    // ✅ ОБНОВЛЁННАЯ ФУНКЦИЯ ОФОРМЛЕНИЯ
     const handleCheckout = async () => {
+        // 1. Проверка авторизации
         if (!user) {
-            toast.error("Только залогиненные пользователи могут покупать сувениры!");
+            toast.error("Войдите в аккаунт чтобы оформить заказ");
+            navigate('/login');
             return;
         }
 
-        try {
-            const orderData = {
-                souvenirs: cart.map(c => ({ souvenir_id: c.id, quantity: c.quantity })),
-                discount_ids: []
-            };
-
-            await api.post('orders/create/', orderData);
-            setStatus('Заказ успешно оформлен! Ждем вас в центре.');
-            setCart([]);
-        } catch (err) {
-            setStatus('Ошибка при заказе. Проверьте остатки на складе.');
+        // 2. Проверка корзины
+        if (!cart || cart.length === 0) {
+            toast.error('Корзина пуста!');
+            return;
         }
+
+        setIsCheckingOut(true);
+
+        try {
+        const orderData = {
+            souvenirs: cart.map(c => ({ 
+                souvenir_id: c.id, 
+                quantity: c.quantity 
+            })),
+            discount_ids: []
+        };
+ 
+        const response = await api.post('orders/create/', orderData);
+        
+        // ✅ ДОБАВЬ ЭТИ ЛОГИ:
+        console.log('🔍 FULL RESPONSE:', response);
+        console.log('🔍 RESPONSE.DATA:', response.data);
+        console.log('🔍 RESPONSE.DATA.ORDER:', response.data.order);
+        
+        const newOrder = response.data.order;
+        
+        console.log('🔍 NEW ORDER:', newOrder);
+        console.log('🔍 ORDER ID:', newOrder?.id);
+        console.log('🔍 ORDER TOTAL:', newOrder?.total_cost);
+        
+        setPaymentModal({
+            isOpen: true,
+            order: newOrder
+        });
+ 
+        toast.success('Заказ создан! Переходим к оплате...');
+        
+    } catch (err) {
+        console.error('❌ ERROR:', err);
+        console.error('❌ ERROR RESPONSE:', err.response);
+        toast.error(err.response?.data?.error || 'Ошибка оформления заказа');
+    } finally {
+        setIsCheckingOut(false);
+    }
     };
 
-    const totalCost = cart.reduce((sum, c) => sum + (c.price * c.quantity), 0);
+    // ✅ НОВАЯ ФУНКЦИЯ - ПОСЛЕ УСПЕШНОЙ ОПЛАТЫ
+    const handlePaymentSuccess = () => {
+        // Очищаем корзину
+        setCart([]);
+        
+        // Закрываем модалку
+        setPaymentModal({ isOpen: false, order: null });
+        
+        // Переходим в профиль где можно увидеть QR
+        toast.success('Оплата успешна! QR-код доступен в личном кабинете');
+        navigate('/profile');
+    };
+
+    // Умные функции для работы с разными вариантами полей API
+    const getPrice = (item) => {
+        const price = item.cost ?? item.price ?? item.souvenir_cost ?? 0;
+        return parseFloat(price) || 0;
+    };
+
+    const getAmount = (item) => {
+        const amount = item.souvenir_amount ?? item.amount ?? item.availability ?? item.stock ?? 0;
+        return amount;
+    };
+
+    const getImage = (item) => {
+        // Если есть одиночное поле image
+        if (item.image) {
+            return getImageUrl(item.image);
+        }
+        
+        // Если есть массив images
+        if (item.images && Array.isArray(item.images) && item.images.length > 0) {
+            const firstImage = item.images[0];
+            // Проверяем что firstImage существует и имеет url
+            if (firstImage && firstImage.url) {
+                return getImageUrl(firstImage.url);
+            }
+            // Если это просто строка
+            if (typeof firstImage === 'string') {
+                return getImageUrl(firstImage);
+            }
+        }
+        
+        // Если images это строка (не массив)
+        if (item.images && typeof item.images === 'string') {
+            return getImageUrl(item.images);
+        }
+        
+        return null;
+    };
+
+    const totalCost = cart.reduce((sum, c) => {
+        const price = getPrice(c);
+        return sum + (price * c.quantity);
+    }, 0);
+
+    if (loading) return <div className="loader">Загрузка...</div>;
 
     return (
-        <div style={styles.container}>
-            <div style={styles.shopLayout}>
-                <div style={styles.catalog}>
-                    <h1>Сувенирная лавка</h1>
-                    <div style={styles.grid}>
-                        {items.map(item => (
-                            <div key={item.id} style={styles.productCard}>
-                                <div style={styles.imgWrap}>
-                                    {item.images && item.images.length > 0 ? (
-                                        <img src={`http://localhost:8000${item.images[0]}`} style={styles.img} alt={item.title} />
-                                    ) : (
-                                        <div style={styles.noImage}>Нет фото</div>
-                                    )}
+        <div className="shop-container">
+            {/* ✅ МОДАЛКА ОПЛАТЫ */}
+            <PaymentModal
+                isOpen={paymentModal.isOpen}
+                onClose={() => setPaymentModal({ isOpen: false, order: null })}
+                item={paymentModal.order}
+                type="order"
+                onSuccess={handlePaymentSuccess}
+            />
+
+            <div className="shop-header">
+                <h1 className="shop-title">Сувенирная лавка</h1>
+                <p className="shop-subtitle">Памятные подарки из мира дайвинга</p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '40px', maxWidth: '1400px', margin: '0 auto' }}>
+                {/* КАТАЛОГ */}
+                <div style={{ flex: 3 }}>
+                    <div className="shop-grid">
+                        {items.length > 0 ? items.map(item => {
+                            const price = getPrice(item);
+                            const amount = getAmount(item);
+                            const image = getImage(item);
+                            
+                            return (
+                                <div key={item.id} className="souvenir-card">
+                                    <div onClick={() => navigate(`/souvenir/${item.id}`)} style={{ cursor: 'pointer' }}>
+                                        {image ? (
+                                            <img
+                                                src={image}
+                                                alt={item.title}
+                                                className="souvenir-image"
+                                            />
+                                        ) : (
+                                            <div className="souvenir-image" style={{ 
+                                                display: 'flex', 
+                                                alignItems: 'center', 
+                                                justifyContent: 'center', 
+                                                background: '#222',
+                                                color: '#666'
+                                            }}>
+                                                Нет фото
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="souvenir-content">
+                                        <h3 className="souvenir-title">{item.title}</h3>
+                                        <div className="souvenir-footer">
+                                            <div>
+                                                <div className="souvenir-price">
+                                                    {price > 0 ? `${Math.floor(price)} ₽` : 'Цена не указана'}
+                                                </div>
+                                                {amount > 0 && (
+                                                    <div style={{ fontSize: '0.75rem', color: '#10b981', marginTop: '4px' }}>
+                                                        В наличии: {amount}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="souvenir-actions">
+                                                <button
+                                                    onClick={() => addToCart(item)}
+                                                    className="souvenir-btn souvenir-btn-primary"
+                                                    disabled={amount <= 0}
+                                                >
+                                                    {amount > 0 ? 'В корзину' : 'Нет в наличии'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={() => navigate(`/souvenir/${item.id}`)}
+                                            className="souvenir-btn souvenir-btn-secondary"
+                                            style={{ marginTop: '8px', width: '100%' }}
+                                        >
+                                            <Package size={16} /> Подробнее
+                                        </button>
+                                    </div>
                                 </div>
-                                <h3>{item.title}</h3>
-                                <p style={styles.price}>{Math.floor(item.price)} ₽</p>
-                                <button
-                                    onClick={() => addToCart(item)}
-                                    style={styles.addBtn}
-                                    disabled={item.availability <= 0}
-                                >
-                                    {item.availability > 0 ? 'В корзину' : 'Нет в наличии'}
-                                </button>
-                                <button onClick={() => window.location.href = `/souvenir/${item.id}`} style={{ ...styles.addBtn, marginTop: '10px', background: '#3b82f6' }}>
-                                    <Package size={16} /> Подробнее
-                                </button>
+                            );
+                        }) : (
+                            <div className="shop-empty">
+                                <p>Сувениры не найдены</p>
                             </div>
-                        ))}
+                        )}
                     </div>
                 </div>
 
-                <div style={styles.cartSide}>
-                    <h3><ShoppingCart size={20} /> Ваша корзина</h3>
-                    {cart.length === 0 ? <p style={{ color: '#555' }}>Пусто :(</p> : (
+                {/* КОРЗИНА */}
+                <div style={{
+                    flex: 1,
+                    background: 'var(--card-bg)',
+                    padding: '24px',
+                    borderRadius: 'var(--border-radius-lg)',
+                    border: '1px solid var(--card-border)',
+                    height: 'fit-content',
+                    position: 'sticky',
+                    top: '100px',
+                    zIndex: 2
+                }}>
+                    <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px' }}>
+                        <ShoppingCart size={20} /> Ваша корзина
+                    </h3>
+                    {cart.length === 0 ? (
+                        <p style={{ color: '#888', textAlign: 'center', padding: '20px' }}>
+                            Корзина пуста
+                        </p>
+                    ) : (
                         <>
-                            {cart.map(c => (
-                                <div key={c.id} style={styles.cartItem}>
-                                    <div>
-                                        <div style={{ fontWeight: 'bold' }}>{c.title}</div>
-                                        <div style={{ fontSize: '0.8rem', color: '#888' }}>{c.quantity} шт. x {c.price} ₽</div>
+                            {cart.map(c => {
+                                const price = getPrice(c);
+                                return (
+                                    <div key={c.id} style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        padding: '12px 0',
+                                        borderBottom: '1px solid var(--card-border)'
+                                    }}>
+                                        <div>
+                                            <div style={{ fontWeight: 'bold' }}>{c.title}</div>
+                                            <div style={{ fontSize: '0.875rem', color: '#888' }}>
+                                                {c.quantity} шт. x {Math.floor(price)} ₽
+                                            </div>
+                                        </div>
+                                        <Trash2
+                                            size={16}
+                                            color="#ef4444"
+                                            cursor="pointer"
+                                            onClick={() => removeFromCart(c.id)}
+                                        />
                                     </div>
-                                    <Trash2 size={16} color="red" cursor="pointer" onClick={() => removeFromCart(c.id)} />
-                                </div>
-                            ))}
-                            <div style={styles.total}>
+                                );
+                            })}
+                            <div style={{
+                                marginTop: '20px',
+                                fontSize: '1.25rem',
+                                fontWeight: 'bold',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                color: 'var(--ice-blue)'
+                            }}>
                                 <span>Итого:</span>
-                                <span>{totalCost} ₽</span>
+                                <span>{Math.floor(totalCost)} ₽</span>
                             </div>
-                            <button onClick={handleCheckout} style={styles.orderBtn}>Оформить заказ</button>
+                            {/* ✅ ОБНОВЛЁННАЯ КНОПКА */}
+                            <button
+                                onClick={handleCheckout}
+                                disabled={isCheckingOut}
+                                style={{
+                                    width: '100%',
+                                    background: isCheckingOut ? '#666' : 'var(--success)',
+                                    color: 'white',
+                                    border: 'none',
+                                    padding: '15px',
+                                    borderRadius: 'var(--border-radius-sm)',
+                                    marginTop: '20px',
+                                    cursor: isCheckingOut ? 'not-allowed' : 'pointer',
+                                    fontWeight: 'bold',
+                                    fontSize: '1rem',
+                                    opacity: isCheckingOut ? 0.7 : 1
+                                }}
+                            >
+                                {isCheckingOut ? 'Создание заказа...' : 'Оформить заказ'}
+                            </button>
                         </>
                     )}
-                    {status && <div style={styles.status}>{status}</div>}
                 </div>
             </div>
         </div>
     );
-};
-
-const styles = {
-    container: { background: '#050505', color: 'white', minHeight: '100vh', padding: '40px' },
-    shopLayout: { display: 'flex', gap: '40px', maxWidth: '1200px', margin: '0 auto' },
-    catalog: { flex: 3 },
-    grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '20px', marginTop: '30px' },
-    productCard: { background: '#111', padding: '15px', borderRadius: '15px', border: '1px solid #222', textAlign: 'center' },
-    imgWrap: { height: '150px', background: '#1a1a1a', borderRadius: '10px', overflow: 'hidden', marginBottom: '10px' },
-    img: { width: '100%', height: '100%', objectFit: 'cover' },
-    price: { fontSize: '1.2rem', fontWeight: 'bold', color: '#3b82f6', margin: '10px 0' },
-    addBtn: { width: '100%', background: '#2563eb', color: 'white', border: 'none', padding: '10px', borderRadius: '8px', cursor: 'pointer' },
-    cartSide: { flex: 1, background: '#111', padding: '20px', borderRadius: '20px', border: '1px solid #333', height: 'fit-content', position: 'sticky', top: '100px' },
-    cartItem: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid #222' },
-    total: { marginTop: '20px', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' },
-    orderBtn: { width: '100%', background: '#10b981', color: 'white', border: 'none', padding: '15px', borderRadius: '10px', marginTop: '20px', cursor: 'pointer', fontWeight: 'bold' },
-    status: { marginTop: '15px', color: '#10b981', fontSize: '0.9rem', textAlign: 'center' }
 };
 
 export default ShopPage;

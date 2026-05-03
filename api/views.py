@@ -1,17 +1,26 @@
 import json
+import os
 from django.forms import ValidationError
 from django.views.decorators.csrf import csrf_exempt
 from django.db import IntegrityError, transaction
 from .models import Activity, Course, Discount, DocumentTemplate, EquipmentType, News, Qualification, Tour, Equipment, EquipmentStock, SizeMeasurement, \
-    Booking, RentedEquipment, Review, Souvenir, Order, OrderDetail, BookingDocument, UserDocument, UserQualification
+    Booking, RentedEquipment, Review, Souvenir, Order, OrderDetail, BookingDocument, User, UserDocument, UserQualification
 from .forms import UserRegisterForm, ActivityForm, BookingForm, ReviewForm, OrderForm
 from django.contrib.auth import login, logout, authenticate
-from django.http import JsonResponse, RawPostDataException
+from django.http import FileResponse, JsonResponse, RawPostDataException
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator, EmptyPage
 from .services import check_activity_availability, check_equipment_availability
 from decimal import Decimal
-
+import qrcode
+from io import BytesIO
+from django.http import HttpResponse
+import json
+from django.contrib.auth.tokens import default_token_generator
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
+from django.core.mail import send_mail
+from django.conf import settings
 
 @csrf_exempt
 def user_register_view(request):
@@ -225,7 +234,7 @@ def activity_detail_view(request, pk):
             'end_date': activity.end_date,
             'max_people_count': activity.max_people_count,
             'suitable_for': activity.suitable_for,
-            
+
         }
         necessary_types = []
         if hasattr(activity, 'tour'):
@@ -242,7 +251,7 @@ def activity_detail_view(request, pk):
                 'awarded_qualification_id': activity.course.awarded_qualification.id,
                 'awarded_qualification_name': activity.course.awarded_qualification.qualification_name,
             }
-        activity_data['necessary_gear_types'] = necessary_types  
+        activity_data['necessary_gear_types'] = necessary_types
         activity_data['images'] = [
             {'url': img.image.url, 'title': img.title}
             for img in activity.images.all()
@@ -279,9 +288,6 @@ def activity_detail_view(request, pk):
         except json.JSONDecodeError:
             return JsonResponse({'error': 'Невалидный JSON'}, status=400)
 
-        for key, value in data.items():
-            setattr(activity, key, value)
-
         ALLOWED_UPDATE_FIELDS = [
             'title', 'description', 'price', 'start_date', 'end_date',
             'active', 'max_people_count', 'short_description', 'suitable_for'
@@ -317,13 +323,13 @@ def equipment_list_view(request):
         return JsonResponse({'error': 'Метод GET обязателен'}, status=405)
 
     equipment = Equipment.objects.filter(active=True).select_related('type')
-    
+
     data = [
         {
             'id': e.id,
             'title': e.title,
             'type': e.type.name,
-            'type_id': e.type.id,  
+            'type_id': e.type.id,
             'description': e.description,
             'equipment_detail_view_image': e.image.image.url if e.image and e.image.image else None
         }
@@ -338,7 +344,7 @@ def equipment_detail_view(request, pk):
         Equipment.objects.select_related('type').prefetch_related('equipmentstock_set__size__sizemeasurement_set'),
         pk=pk
     )
-    
+
     if request.method == 'GET':
         stock_data = []
         for stock in equipment.equipmentstock_set.all():
@@ -351,7 +357,7 @@ def equipment_detail_view(request, pk):
                 }
                 for m in stock.size.sizemeasurement_set.all()
             ]
-            
+
             stock_data.append({
                 'id': stock.id,
                 'size': stock.size.name,
@@ -361,12 +367,12 @@ def equipment_detail_view(request, pk):
                 'deposit': float(stock.deposit) if stock.deposit else 0,
                 'measurements': measurements
             })
-        
+
         response_data = {
             'id': equipment.id,
             'title': equipment.title,
-            'type': equipment.type.name, 
-            'type_id': equipment.type.id,  
+            'type': equipment.type.name,
+            'type_id': equipment.type.id,
             'description': equipment.description,
             'equipment_detail_view_image': equipment.image.image.url if equipment.image and equipment.image.image else None,
             'stock': stock_data
@@ -407,13 +413,13 @@ def discount_detail_view(request, pk):
 def news_list_view(request):
     if request.method != 'GET':
         return JsonResponse({'error': 'Метод GET обязателен'}, status=405)
-    
+
     news_queryset = News.objects.filter(active=True).order_by('-date_of_publication').prefetch_related('images')
     page_number = request.GET.get('page', 1)
-    limit = request.GET.get('limit', 6)  
-    
+    limit = request.GET.get('limit', 6)
+
     paginator = Paginator(news_queryset, limit)
-    
+
     try:
         page_obj = paginator.page(page_number)
     except EmptyPage:
@@ -422,7 +428,7 @@ def news_list_view(request):
             'num_pages': paginator.num_pages,
             'results': []
         })
-    
+
     results_data = [
         {
             'id': news.id,
@@ -433,11 +439,11 @@ def news_list_view(request):
         }
         for news in page_obj.object_list
     ]
-    
+
     return JsonResponse({
-        'count': paginator.count,  
-        'num_pages': paginator.num_pages,  
-        'current_page': page_obj.number,  
+        'count': paginator.count,
+        'num_pages': paginator.num_pages,
+        'current_page': page_obj.number,
         'results': results_data
     })
 
@@ -449,7 +455,7 @@ def news_detail_view(request, pk):
         'id': news_item.id,
         'title': news_item.title,
         'content': news_item.content,
-        'date_of_publication': news_item.date_of_publication,
+        'date_of_publication': news_item.date_of_publication.strftime('%Y-%m-%d'),
         'images': [img.image.url for img in news_item.images.all()]
     }
 
@@ -460,14 +466,14 @@ def news_detail_view(request, pk):
 def review_list_view(request):
     if request.method != 'GET':
         return JsonResponse({'error': 'Метод GET обязателен'}, status=405)
-    
+
     reviews_queryset = Review.objects.filter(status='опубликован').select_related('user').order_by('-when_written')
-    
+
     page_number = request.GET.get('page', 1)
-    limit = request.GET.get('limit', 9)  
-    
+    limit = request.GET.get('limit', 9)
+
     paginator = Paginator(reviews_queryset, limit)
-    
+
     try:
         page_obj = paginator.page(page_number)
     except EmptyPage:
@@ -476,7 +482,7 @@ def review_list_view(request):
             'num_pages': paginator.num_pages,
             'results': []
         })
-    
+
     results_data = [
         {
             'id': review.id,
@@ -491,7 +497,7 @@ def review_list_view(request):
         }
         for review in page_obj.object_list
     ]
-    
+
     return JsonResponse({
         'count': paginator.count,
         'num_pages': paginator.num_pages,
@@ -509,7 +515,7 @@ def review_detail_view(request, pk):
 
     response_data = {
         'user': {'id': review_item.user.id, 'name': f"{review_item.user.name} {review_item.user.surname}"},
-        'when_written': review_item.when_written,
+        'when_written': review_item.when_written.strftime('%Y-%m-%d'),
         'content': review_item.content,
         'rating': review_item.rating,
         'topic': review_item.topic,
@@ -559,7 +565,7 @@ def booking_create_view(request):
             data = json.loads(data_raw)
         else:
             data = json.loads(request.body)
-            
+
     except (json.JSONDecodeError, TypeError, RawPostDataException) as e:
         return JsonResponse({'error': f'Невалидный формат данных: {str(e)}'}, status=400)
 
@@ -599,7 +605,7 @@ def booking_create_view(request):
             if cleaned_data.get('discount_ids'):
                 total_discount_percent = sum(d.percent for d in cleaned_data['discount_ids'])
                 if total_discount_percent > 100: total_discount_percent = 100
-                total_price = total_price * (1 - total_discount_percent / 100)
+                total_price = total_price * (Decimal('1') - Decimal(total_discount_percent) / Decimal('100'))
 
         except Exception as e:
             return JsonResponse({'error': f'Ошибка на этапе проверки: {e}'}, status=400)
@@ -611,7 +617,7 @@ def booking_create_view(request):
                     'booking_for_date': cleaned_data['booking_for_date'],
                     'number_of_people': cleaned_data['number_of_people'],
                     'total_price': total_price,
-                    'status': 'ожидает',
+                    'status': 'на проверке',
                 }
 
                 if request.user.is_authenticated:
@@ -659,7 +665,7 @@ def profile_full_view(request):
     bookings = Booking.objects.filter(user=user).exclude(status='отменено').prefetch_related('rented_equipment', 'activity')
     bookings_data = []
     for b in bookings:
-        equipment_names = [f"{re.equipment_stock.equipment.title}" for re in b.rentedequipment_set.all()]
+        equipment_names = [f"{rent.equipment_stock.equipment.title}" for rent in b.rentedequipment_set.all()]
         composition = ", ".join(equipment_names) + f", Тур '{b.activity.title}'"
 
         bookings_data.append({
@@ -688,18 +694,19 @@ def profile_full_view(request):
         'bookings': bookings_data,
         'qualifications': [
             {
-                'id': q.id, 
-                'name': q.qualification.qualification_name, 
-                'file': q.file.url if q.file else None, 
+                'id': q.id,
+                'qualification_id': q.qualification.id,
+                'name': q.qualification.qualification_name,
+                'file': q.file.url if q.file else None,
                 'status': q.status
             }
             for q in quals
         ],
         'documents': [
             {
-                'id': d.id, 
-                'title': d.document_template.title, 
-                'file': d.file.url if d.file else None, 
+                'id': d.id,
+                'title': d.document_template.title,
+                'file': d.file.url if d.file else None,
                 'expiry': d.expiry_date
             }
             for d in docs
@@ -708,7 +715,7 @@ def profile_full_view(request):
             {'topic': r.topic, 'content': r.content, 'status': r.status, 'rating': float(r.rating)}
             for r in reviews
         ],
-        'orders': [  
+        'orders': [
         {
             'id': o.id,
             'order_status': o.order_status,
@@ -734,9 +741,9 @@ def profile_booking(request):
         return JsonResponse({'error': 'Метод GET обязателен'}, status=405)
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'Пользователь не авторизован'}, status=401)
-    
-    user_bookings = Booking.objects.filter(user=request.user)  
-    
+
+    user_bookings = Booking.objects.filter(user=request.user)
+
     response_data = [
         {
             'id': booking.id,
@@ -841,7 +848,22 @@ def order_create_view(request):
         except Exception as e:
             return JsonResponse({'error': f'Внутренняя ошибка при создании заказа: {e}'}, status=500)
 
-        return JsonResponse({'message': 'Заказ успешно создан!', 'order_id': new_order.id}, status=201)
+        return JsonResponse({
+            'success': True,
+            'message': 'Заказ успешно создан!',
+            'order': {
+                'id': new_order.id,
+                'order_status': new_order.order_status,
+                'total_cost': str(new_order.total_cost),
+                'order_details': [
+                    {
+                        'souvenir': {
+                            'id': detail.souvenir.id,
+                            'title': detail.souvenir.title,
+                            'price': str(detail.souvenir.price)
+                        },
+                        'souvenir_count': detail.souvenir_count
+                    }for detail in new_order.orderdetail_set.all()]}}, status=201)
     else:
         return JsonResponse({'errors': form.errors}, status=400)
 
@@ -868,14 +890,14 @@ def booking_cancel_view(request, pk):
 def souvenir_list_view(request):
     if request.method != 'GET':
         return JsonResponse({'error': 'Метод GET обязателен'}, status=405)
-        
+
     souvenirs_queryset = Souvenir.objects.filter(availability__gt=0).prefetch_related('images')
-    
+
     page_number = request.GET.get('page', 1)
-    limit = request.GET.get('limit', 12)  
-    
+    limit = request.GET.get('limit', 12)
+
     paginator = Paginator(souvenirs_queryset, limit)
-    
+
     try:
         page_obj = paginator.page(page_number)
     except EmptyPage:
@@ -884,7 +906,7 @@ def souvenir_list_view(request):
             'num_pages': paginator.num_pages,
             'results': []
         })
-    
+
     results_data = [
         {
             'id': s.id,
@@ -896,7 +918,7 @@ def souvenir_list_view(request):
         }
         for s in page_obj.object_list
     ]
-    
+
     return JsonResponse({
         'count': paginator.count,
         'num_pages': paginator.num_pages,
@@ -919,23 +941,29 @@ def souvenir_detail_view(request, pk):
         'age_limit': souvenir.age_limit
     }
 
-    return JsonResponse(response_data)  
+    return JsonResponse(response_data)
 
 @csrf_exempt
 def profile_update_view(request):
     if request.method == 'POST':
         if not request.user.is_authenticated:
             return JsonResponse({'error': 'Пользователь не авторизован'}, status=401)
-        
+
         user = request.user
         data = request.POST
 
-        user.name = data.get('name', user.name)
-        user.surname = data.get('surname', user.surname)
-        user.patronymic = data.get('patronymic', user.patronymic)
-        user.phone_number = data.get('phone_number', user.phone_number)
-        user.email = data.get('email', user.email)
-        user.date_of_birth = data.get('birth_date', user.date_of_birth)
+        if data.get('name'):
+            user.name = data.get('name')
+        if data.get('surname'):
+            user.surname = data.get('surname')
+        if data.get('patronymic'):
+            user.patronymic = data.get('patronymic')
+        if data.get('phone_number'):
+            user.phone_number = data.get('phone_number')
+        if data.get('email'):
+            user.email = data.get('email')
+        if data.get('birth_date'):
+            user.date_of_birth = data.get('birth_date')
 
         if 'avatar' in request.FILES:
             new_avatar_file = request.FILES['avatar']
@@ -949,26 +977,45 @@ def profile_update_view(request):
 
         user.save()
         return JsonResponse({'message': 'Успешно обновлено'})
-    
+
 @csrf_exempt
 def qualification_list_view(request):
     quals = Qualification.objects.filter(active=True)
     data = [{'id': q.id, 'name': q.qualification_name} for q in quals]
     return JsonResponse(data, safe=False)
 
+def validate_uploaded_file(file):
+    MAX_SIZE = 5 * 1024 * 1024  # 5MB
+    ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
+    ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png']
+
+    if file.size > MAX_SIZE:
+        return 'Файл слишком большой. Максимум 5MB'
+
+    if file.content_type not in ALLOWED_TYPES:
+        return 'Недопустимый тип файла. Разрешены: PDF, JPG, PNG'
+
+    ext = os.path.splitext(file.name)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        return 'Недопустимое расширение файла. Разрешены: .pdf, .jpg, .jpeg, .png'
+
+    return None
+
 @csrf_exempt
 def upload_qualification_view(request):
     if request.method == 'POST':
         if not request.user.is_authenticated:
             return JsonResponse({'error': 'Авторизуйтесь'}, status=401)
-        
+
         user = request.user
         file = request.FILES.get('file')
         qual_id = request.POST.get('qualification_id')
 
         if not file or not qual_id:
             return JsonResponse({'error': 'Файл и тип диплома обязательны'}, status=400)
-
+        error = validate_uploaded_file(file)
+        if error:
+            return JsonResponse({'error': error}, status=400)
         try:
             qual_obj = Qualification.objects.get(id=qual_id)
             user_qual, created = UserQualification.objects.update_or_create(
@@ -979,21 +1026,24 @@ def upload_qualification_view(request):
                     'status': 'На проверке'
                 }
             )
-            
+
             return JsonResponse({'message': 'Диплом успешно загружен и отправлен на проверку'})
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=400)
-        
+
 @csrf_exempt
 def upload_user_document_view(request):
     if request.method == 'POST':
         if not request.user.is_authenticated:
             return JsonResponse({'error': 'Авторизуйтесь'}, status=401)
-        
+
         user = request.user
         file = request.FILES.get('file')
+        error = validate_uploaded_file(file)
+        if error:
+            return JsonResponse({'error': error}, status=400)
         template_id = request.POST.get('template_id')
-        expiry_date = request.POST.get('expiry_date') 
+        expiry_date = request.POST.get('expiry_date')
 
         try:
             template = DocumentTemplate.objects.get(id=template_id)
@@ -1006,14 +1056,14 @@ def upload_user_document_view(request):
             return JsonResponse({'message': 'Документ успешно сохранен в профиле'})
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=400)
-        
+
 @csrf_exempt
 def document_template_list_view(request):
     templates = DocumentTemplate.objects.filter(active=True)
     data = [
         {
-            'id': t.id, 
-            'title': t.title, 
+            'id': t.id,
+            'title': t.title,
             'description': t.description,
             'blank_url': t.blank_file.url if t.blank_file else None
         } for t in templates
@@ -1025,9 +1075,9 @@ def document_template_list_view(request):
 def equipment_type_list_view(request):
     if request.method != 'GET':
         return JsonResponse({'error': 'Метод GET обязателен'}, status=405)
-    
+
     types = EquipmentType.objects.filter(active=True)
-    
+
     data = [
         {
             'id': t.id,
@@ -1037,17 +1087,17 @@ def equipment_type_list_view(request):
         for t in types
     ]
     return JsonResponse(data, safe=False)
- 
- 
+
+
 
 @csrf_exempt
 def equipment_by_type_view(request, type_id):
     if request.method != 'GET':
         return JsonResponse({'error': 'Метод GET обязателен'}, status=405)
-    
+
     equipment_type = get_object_or_404(EquipmentType, pk=type_id, active=True)
     equipment = Equipment.objects.filter(type=equipment_type, active=True)
-    
+
     data = {
         'type': {
             'id': equipment_type.id,
@@ -1064,3 +1114,367 @@ def equipment_by_type_view(request, type_id):
     }
     return JsonResponse(data)
 
+
+
+@csrf_exempt
+def delete_document_view(request, doc_id):
+    """Удаление документа пользователя"""
+    if request.method != 'DELETE':
+        return JsonResponse({'error': 'Метод DELETE обязателен'}, status=405)
+
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Не авторизован'}, status=401)
+
+    try:
+        doc = UserDocument.objects.filter(
+            user=request.user,
+            id=doc_id
+        ).first()
+
+        if not doc:
+            return JsonResponse({'error': 'Документ не найден'}, status=404)
+
+        if doc.file:
+            if os.path.isfile(doc.file.path):
+                os.remove(doc.file.path)
+
+        doc.delete()
+
+        return JsonResponse({'message': 'Документ успешно удален'}, status=200)
+
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+@csrf_exempt
+def delete_qualification_view(request, qual_id):
+    """Удаление сертификата пользователя"""
+    if request.method != 'DELETE':
+        return JsonResponse({'error': 'Метод DELETE обязателен'}, status=405)
+
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Не авторизован'}, status=401)
+
+    try:
+        # Найти сертификат
+        user_qual = UserQualification.objects.filter(
+            user=request.user,
+            qualification_id=qual_id
+        ).first()
+
+        if not user_qual:
+            return JsonResponse({'error': 'Сертификат не найден'}, status=404)
+
+        # Удалить физический файл
+        if user_qual.file:
+            if os.path.isfile(user_qual.file.path):
+                os.remove(user_qual.file.path)
+
+        # Удалить запись из БД
+        user_qual.delete()
+
+        return JsonResponse({'message': 'Сертификат успешно удален'}, status=200)
+
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+def download_qualification_view(request, qual_id):
+    """Скачивание файла сертификата"""
+    if request.method != 'GET':
+        return JsonResponse({'error': 'Метод GET обязателен'}, status=405)
+
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Не авторизован'}, status=401)
+
+    try:
+        user_qual = UserQualification.objects.filter(
+            user=request.user,
+            qualification_id=qual_id
+        ).first()
+
+        if not user_qual or not user_qual.file:
+            return JsonResponse({'error': 'Файл не найден'}, status=404)
+
+        # Получить имя файла
+        file_name = os.path.basename(user_qual.file.name)
+
+        # Вернуть файл для скачивания
+        response = FileResponse(
+            user_qual.file.open('rb'),
+            content_type='application/pdf'
+        )
+        response['Content-Disposition'] = f'attachment; filename="{file_name}"'
+        return response
+
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+@csrf_exempt
+def order_qr_view(request, order_id):
+    """Генерирует QR-код для заказа"""
+    if request.method == 'GET':
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Не авторизован'}, status=401)
+        
+        try:
+            from .models import Order
+            order = Order.objects.get(id=order_id, user=request.user)
+            
+            # Формируем данные для QR
+            order_data = {
+                'order_id': order.id,
+                'status': order.order_status,
+                'total': str(order.total_cost),
+                'items': [
+                    {
+                        'name': detail.souvenir.title,
+                        'qty': detail.souvenir_count
+                    }
+                    for detail in order.orderdetails_set.all()
+                ]
+            }
+            
+            # Генерируем QR-код
+            qr_data = json.dumps(order_data, ensure_ascii=False)
+            
+            qr = qrcode.QRCode(
+                version=1,
+                error_correction=qrcode.constants.ERROR_CORRECT_L,
+                box_size=10,
+                border=4,
+            )
+            qr.add_data(qr_data)
+            qr.make(fit=True)
+            
+            img = qr.make_image(fill_color="black", back_color="white")
+            
+            # Конвертируем в bytes
+            buffer = BytesIO()
+            img.save(buffer, format='PNG')
+            buffer.seek(0)
+            
+            return HttpResponse(buffer.getvalue(), content_type='image/png')
+            
+        except Order.DoesNotExist:
+            return JsonResponse({'error': 'Заказ не найден'}, status=404)
+    
+    return JsonResponse({'error': 'Метод не поддерживается'}, status=405)
+
+
+@csrf_exempt
+def simulate_payment_view(request):
+    """Симулирует обработку платежа"""
+    if request.method == 'POST':
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Не авторизован'}, status=401)
+        
+        try:
+            data = json.loads(request.body)
+            payment_type = data.get('type')  # 'order' или 'booking'
+            item_id = data.get('id')
+            card_number = data.get('card_number', '')
+            
+            # Проверка тестовой карты
+            test_cards = {
+                '4242424242424242': 'success',          # Успешная оплата ✅
+                '4000000000000002': 'declined',          
+                '4000000000009995': 'insufficient_funds', 
+            }
+            
+            import time
+            time.sleep(1)  # 1 секунда "обработки"
+            
+            result = test_cards.get(card_number, 'success')
+            
+            if result != 'success':
+                return JsonResponse({
+                    'success': False,
+                    'error': {
+                        'declined': 'Карта отклонена банком',
+                        'insufficient_funds': 'Недостаточно средств'
+                    }.get(result, 'Ошибка обработки')
+                })
+            
+            if payment_type == 'order':
+                from .models import Order
+                order = Order.objects.get(id=item_id, user=request.user)
+                order.order_status = 'Оплачен'
+                order.save()
+                
+                return JsonResponse({
+                    'success': True,
+                    'message': 'Заказ успешно оплачен!',
+                    'order_id': order.id
+                })
+                
+            elif payment_type == 'booking':
+                from .models import Booking
+                booking = Booking.objects.get(id=item_id, user=request.user)
+                if booking.status != 'ожидает оплаты':
+                    return JsonResponse({
+                        'success': False,
+                        'error': f'Бронирование в статусе "{booking.status}". Оплата невозможна.'
+                    }, status=400)
+                
+                booking.status = 'оплачено' 
+                booking.save()
+                
+                return JsonResponse({
+                    'success': True,
+                    'message': 'Бронирование успешно оплачено!',
+                    'booking_id': booking.id
+                })
+            
+        except Order.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Заказ не найден'}, status=404)
+        except Booking.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Бронирование не найдено'}, status=404)
+        except Exception as e:
+            return JsonResponse({'success': False, 'error': str(e)}, status=400)
+    
+    return JsonResponse({'error': 'Метод не поддерживается'}, status=405)
+
+
+@csrf_exempt
+def password_reset_request_view(request):
+    """Запрос на сброс пароля - отправка email"""
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            email = data.get('email', '').strip()
+            
+            print(f"🔍 DEBUG: Запрос сброса для email: {email}")  # ← ДОБАВЬ
+            
+            if not email:
+                return JsonResponse({'error': 'Email обязателен'}, status=400)
+            
+            try:
+                user = User.objects.get(email=email)
+                print(f"✅ DEBUG: Пользователь найден: {user.email}")  # ← ДОБАВЬ
+            except User.DoesNotExist:
+                print(f"❌ DEBUG: Email не найден в БД: {email}")  # ← ДОБАВЬ
+                # НЕ показываем что email не существует (безопасность)
+                return JsonResponse({
+                    'success': True,
+                    'message': 'Если email существует, письмо отправлено'
+                })
+            
+            # Генерируем токен
+            token = default_token_generator.make_token(user)
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            
+            print(f"🔑 DEBUG: Токен сгенерирован")  # ← ДОБАВЬ
+            print(f"🔗 DEBUG: uid={uid}, token={token}")  # ← ДОБАВЬ
+            
+            # Ссылка для сброса
+            reset_link = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}/"
+            
+            print(f"📧 DEBUG: Ссылка для сброса: {reset_link}")  # ← ДОБАВЬ
+            
+            # Отправляем email
+            subject = 'Сброс пароля - AuroraDive 51'
+            message = f"""
+Здравствуйте!
+ 
+Вы запросили сброс пароля для аккаунта {user.email}.
+ 
+Для установки нового пароля перейдите по ссылке:
+{reset_link}
+ 
+Ссылка действительна в течение 24 часов.
+ 
+Если вы не запрашивали сброс пароля - просто игнорируйте это письмо.
+ 
+--
+С уважением,
+Команда AuroraDive 51
+            """
+            
+            print(f"📬 DEBUG: Попытка отправки email...")  # ← ДОБАВЬ
+            
+            try:
+                send_mail(
+                    subject=subject,
+                    message=message,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=False,
+                )
+            except Exception as mail_error:
+                print(f"❌ DEBUG: Ошибка отправки email: {mail_error}")  # ← ДОБАВЬ
+                # НЕ возвращаем ошибку пользователю (безопасность)
+            
+            return JsonResponse({
+                'success': True,
+                'message': 'Письмо со ссылкой для сброса пароля отправлено'
+            })
+            
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=400)
+    
+    return JsonResponse({'error': 'Метод не поддерживается'}, status=405)
+ 
+ 
+@csrf_exempt  
+def password_reset_confirm_view(request):
+    """Установка нового пароля по токену"""
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            uid = data.get('uid')
+            token = data.get('token')
+            new_password = data.get('new_password')
+            
+            if not all([uid, token, new_password]):
+                return JsonResponse({'error': 'Все поля обязательны'}, status=400)
+            
+            from api.forms import validate_password
+            password_errors = validate_password(new_password)
+            if password_errors:
+                return JsonResponse({'error': ' '.join(password_errors)}, status=400)
+            
+            try:
+                user_id = force_str(urlsafe_base64_decode(uid))
+                user = User.objects.get(pk=user_id)
+            except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+                return JsonResponse({'error': 'Неверная ссылка'}, status=400)
+            
+            if not default_token_generator.check_token(user, token):
+                return JsonResponse({'error': 'Ссылка устарела или недействительна'}, status=400)
+            
+            user.set_password(new_password)
+            user.save()
+            
+            return JsonResponse({
+                'success': True,
+                'message': 'Пароль успешно изменён! Теперь можете войти'
+            })
+            
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=400)
+    
+    return JsonResponse({'error': 'Метод не поддерживается'}, status=405)
+
+
+@csrf_exempt
+def order_cancel_view(request, order_id):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Метод POST обязателен'}, status=405)
+
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Не авторизован'}, status=401)
+
+    try:
+        order = Order.objects.get(id=order_id, user=request.user)
+    except Order.DoesNotExist:
+        return JsonResponse({'error': 'Заказ не найден'}, status=404)
+
+    if order.order_status in ['выдан', 'отменен']:
+        return JsonResponse({'error': 'Нельзя отменить этот заказ'}, status=400)
+
+    order.order_status = 'отменен'
+    order.save(update_fields=['order_status'])
+
+    return JsonResponse({'message': 'Заказ отменён'})

@@ -1,78 +1,137 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff, LogIn } from 'lucide-react';
 import api from '../api/axios';
-
+import './AuthPages.css';
 
 const LoginPage = ({ setUser }) => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
     const handleLogin = async (e) => {
         e.preventDefault();
+        setError('');
+        setLoading(true);
+
         try {
-            const response = await api.post('login/', { email, password });
+            await api.post('login/', { email, password });
             const profileRes = await api.get('profile/full/');
             setUser(profileRes.data.user_info); 
-            console.log('Успешный вход:', response.data);
             navigate('/profile');
         } catch (err) {
             setError('Неверный email или пароль');
             console.error(err);
+        } finally {
+            setLoading(false);
         }
     };
 
     return (
-        <div style={styles.container}>
-            <form onSubmit={handleLogin} style={styles.card}>
-                <h1 style={styles.title}>Авторизация</h1>
-                
-                {error && <p style={styles.error}>{error}</p>}
+        <div className="auth-container">
+            <div className="auth-background">
+                <div className="auth-gradient"></div>
+            </div>
 
-                <div style={styles.inputGroup}>
-                    <label>Электронная почта:</label>
-                    <input 
-                        type="email" 
-                        value={email} 
-                        onChange={(e) => setEmail(e.target.value)} 
-                        style={styles.input}
-                        placeholder="igor@mail.ru"
-                        required
-                    />
+            <div className="auth-card">
+                <div className="auth-logo">
+                    <div className="auth-logo-circle">
+                        <LogIn size={32} />
+                    </div>
                 </div>
 
-                <div style={styles.inputGroup}>
-                    <label>Пароль:</label>
-                    <input 
-                        type="password" 
-                        value={password} 
-                        onChange={(e) => setPassword(e.target.value)} 
-                        style={styles.input}
-                        required
-                    />
-                </div>
-
-                <button type="submit" style={styles.btn}>Войти</button>
+                <h1 className="auth-title">Добро пожаловать!</h1>
+                <p className="auth-subtitle">Войдите в свой аккаунт</p>
                 
-                <p style={styles.footer}>
-                    Нет аккаунта? <a href="/register" style={styles.link}> Регистрация</a>
-                </p>
-            </form>
+                {error && (
+                    <div className="auth-error">
+                        {error}
+                    </div>
+                )}
+
+                <form onSubmit={handleLogin} className="auth-form">
+                    <div className="auth-input-group">
+                        <label className="auth-label">Электронная почта</label>
+                        <div className="auth-input-wrapper">
+                            <Mail size={20} className="auth-input-icon" />
+                            <input 
+                                type="email" 
+                                value={email} 
+                                onChange={(e) => setEmail(e.target.value)} 
+                                className="auth-input"
+                                placeholder="user@mail.ru"
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <div className="auth-input-group">
+                        <label className="auth-label">Пароль</label>
+                        <div className="auth-input-wrapper">
+                            <Lock size={20} className="auth-input-icon" />
+                            <input 
+                                type={showPassword ? "text" : "password"}
+                                value={password} 
+                                onChange={(e) => setPassword(e.target.value)} 
+                                className="auth-input"
+                                placeholder=""
+                                required
+                            />
+                            <button
+                                type="button"
+                                className="auth-password-toggle"
+                                onClick={() => setShowPassword(!showPassword)}
+                            >
+                                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            </button>
+                        </div>
+                    </div>
+
+                    <button 
+                        type="submit" 
+                        className="auth-btn"
+                        disabled={loading}
+                    >
+                        {loading ? (
+                            <div className="auth-loader"></div>
+                        ) : (
+                            <>
+                                <LogIn size={20} />
+                                Войти
+                            </>
+                        )}
+                    </button>
+                </form>
+                        <div style={{ 
+    textAlign: 'center', 
+    marginTop: '12px',
+    marginBottom: '12px' 
+}}>
+    <Link 
+        to="/forgot-password" 
+        style={{ 
+            color: 'var(--ice-blue)', 
+            fontSize: '0.9rem',
+            textDecoration: 'none'
+        }}
+    >
+        Забыли пароль?
+    </Link>
+</div>
+                <div className="auth-footer">
+                    <p>
+                        Нет аккаунта?{' '}
+                        <Link to="/register" className="auth-link">
+                            Зарегистрироваться
+                        </Link>
+                    </p>
+                </div>
+            </div>
         </div>
     );
-};
-
-const styles = {
-    container: { background: '#050505', height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontFamily: 'sans-serif' },
-    card: { background: '#111', padding: '40px', borderRadius: '20px', border: '1px solid #222', width: '100%', maxWidth: '400px' },
-    title: { textAlign: 'center', marginBottom: '30px', fontSize: '1.8rem' },
-    inputGroup: { marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '8px' },
-    input: { background: '#1a1a1a', border: '1px solid #333', padding: '12px', borderRadius: '10px', color: 'white', fontSize: '1rem' },
-    btn: { background: '#2563eb', color: 'white', border: 'none', padding: '15px', borderRadius: '10px', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', width: '100%', marginTop: '10px' },
-    error: { color: '#ef4444', textAlign: 'center', marginBottom: '15px' },
-    footer: { textAlign: 'center', marginTop: '20px', color: '#666' },
-    link: { color: '#3b82f6', cursor: 'pointer' }
 };
 
 export default LoginPage;

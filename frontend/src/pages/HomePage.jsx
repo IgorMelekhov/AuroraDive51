@@ -6,10 +6,11 @@ import ReviewList from '../components/ReviewList';
 import { STATIC_IMAGES } from '../constants/images'
 import ReviewForm from '../components/ReviewForm';
 import './HomePage.css';
+import { getImageUrl } from '../utils/imageHelper';
 
 const heroSlides = [
     {
-        image: 'http://localhost:8000/media/static_content/hero/hero-1.jpg',
+        image: `${window.location.origin}/media/static_content/hero/hero-1.jpg`,
         title: 'Захватывающие погружения для захватывающих Людей!',
         subtitle: 'Групповые погружения со скидкой',
         cta: 'К турам',
@@ -18,7 +19,7 @@ const heroSlides = [
             action: 'tours'  
     },
     {
-        image: 'http://localhost:8000/media/static_content/hero/hero-2.jpg',
+        image: `${window.location.origin}/media/static_content/hero/hero-2.jpg`,
         title: 'Снарядитесь по полной!',
         subtitle: 'Современное и удобное снаряжение в аренду',
         cta: 'К снаряжению',
@@ -26,7 +27,7 @@ const heroSlides = [
             action: '/gear'  
     },
     {
-        image: 'http://localhost:8000/media/static_content/hero/hero-3.jpg',
+        image: `${window.location.origin}/media/static_content/hero/hero-3.jpg`,
         title: 'Курсы для начинающих и опытных дайверов',
         subtitle: 'Сертификация международного уровня',
         buttonText: 'Вперед к курсам',
@@ -219,7 +220,7 @@ const HomePage = ({ user }) => {
                             <div className="tour-image">
                                 {tour.images && tour.images.length > 0 ? (
                                     <img
-                                        src={`http://localhost:8000${tour.images[0].url}`}
+                                        src={getImageUrl(tour.images[0].url)}
                                         alt={tour.title}
                                     />
                                 ) : (
@@ -252,7 +253,7 @@ const HomePage = ({ user }) => {
                             <div className="course-image">
                                 {course.images && course.images.length > 0 ? (
                                     <img
-                                        src={`http://localhost:8000${course.images[0].url}`}
+                                        src={getImageUrl(course.images[0].url)}
                                         alt={course.title}
                                     />
                                 ) : (

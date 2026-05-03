@@ -14,6 +14,8 @@
 .review-form-box {
     background: #111;
     padding: 32px;
+        position: relative;
+    z-index: 2;
     border-radius: 16px;
     border: 1px solid #222;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);

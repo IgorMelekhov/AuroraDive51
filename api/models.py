@@ -339,19 +339,40 @@ class RentedEquipment(models.Model):
         unique_together = ('booking', 'equipment_stock')
 
 class Booking(models.Model):
-    STATUS_CHOICES = [('ожидает', 'Ожидает'), ('подтверждено', 'Подтверждено'), ('отменено', 'Отменено'), ('завершено', 'Завершено')]
+    STATUS_CHOICES = [
+        ('на проверке', 'На проверке'),          
+        ('ожидает оплаты', 'Ожидает оплаты'),   
+        ('отклонено', 'Отклонено'),               
+        ('оплачено', 'Оплачено'),                
+        ('завершено', 'Завершено'),
+        ('отменено', 'Отменено'),
+    ]
     activity = models.ForeignKey(Activity, on_delete=models.PROTECT)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True)
     booking_date = models.DateTimeField(auto_now_add=True)
     booking_for_date = models.DateTimeField()
-    total_price = models.DecimalField(max_digits=10, decimal_places=2)
-    status = models.CharField(max_length=15, choices=STATUS_CHOICES)
+    total_price = models.DecimalField(max_digits=10, decimal_places=2)  
+    status = models.CharField(
+        max_length=20, 
+        choices=STATUS_CHOICES, 
+        default='на проверке'  
+    )
     number_of_people = models.PositiveSmallIntegerField()
-
+    rejection_reason = models.TextField(
+        'Причина отклонения', 
+        blank=True, 
+        null=True,
+        help_text='Заполняется при отклонении заявки'
+    )
+    payment_deadline = models.DateTimeField(
+        'Срок оплаты',
+        blank=True,
+        null=True,
+        help_text='Дата до которой нужно оплатить'
+    )
     guest_name = models.CharField(max_length=255, null=True, blank=True)
     guest_email = models.CharField(max_length=255, null=True, blank=True)
     guest_phone = models.CharField(max_length=50, null=True, blank=True)
-
     rented_equipment = models.ManyToManyField(
         'EquipmentStock',
         through='RentedEquipment',
@@ -359,13 +380,12 @@ class Booking(models.Model):
     )
     discounts = models.ManyToManyField(Discount, blank=True)
     instructors = models.ManyToManyField(InstructorProfile, blank=True)
-
-    class Meta:
-        verbose_name = "Бронирование"
-        verbose_name_plural = "Бронирования"
-        ordering = ['-booking_date']
     def __str__(self):
-        return f"{self.activity.title} ({self.booking_for_date}) {self.status}"
+        return f"Бронь #{self.id} - {self.activity.title}"
+    class Meta:
+        verbose_name = 'Бронирование'
+        verbose_name_plural = 'Бронирования'
+        ordering = ['-booking_date']
 
 class BookingDocument(models.Model):
     STATUS_CHOICES = [('на проверке', 'На проверке'), ('одобрен', 'Одобрен'), ('отклонен', 'Отклонен')]

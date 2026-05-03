@@ -1,0 +1,171 @@
+/* ===================================
+   EQUIPMENTLISTPAGE.CSS
+   =================================== */
+
+.equipment-container {
+    min-height: 100vh;
+    padding: var(--spacing-xl) var(--spacing-md);
+}
+
+.equipment-header {
+    text-align: center;
+    margin-bottom: var(--spacing-xl);
+}
+
+.equipment-title {
+    font-size: 3rem;
+    margin-bottom: var(--spacing-sm);
+}
+
+.equipment-subtitle {
+    color: var(--ice-gray);
+    font-size: 1.25rem;
+}
+
+/* === ФИЛЬТРЫ === */
+.equipment-filters {
+    max-width: 1200px;
+    margin: 0 auto var(--spacing-lg);
+    display: flex;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+.equipment-filter-btn {
+    padding: 10px 20px;
+    border-radius: var(--border-radius-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    border: 1px solid #333;
+}
+
+.equipment-filter-btn.active {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+    border-color: var(--ice-blue);
+}
+
+.equipment-filter-btn:not(.active) {
+    background: transparent;
+    color: var(--ice-gray);
+}
+
+.equipment-filter-btn:not(.active):hover {
+    border-color: var(--ice-blue);
+    color: var(--ice-blue);
+}
+
+/* === GRID === */
+.equipment-grid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--spacing-md);
+}
+
+/* === EQUIPMENT CARD === */
+.equipment-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    transition: all var(--transition-base);
+    position: relative;
+    z-index: 2;
+}
+
+.equipment-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--ice-blue);
+    box-shadow: 0 12px 40px rgba(59, 130, 246, 0.15);
+}
+
+.equipment-image {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    background: #222;
+}
+
+.equipment-content {
+    padding: var(--spacing-md);
+}
+
+.equipment-name {
+    font-size: 1.25rem;
+    margin-bottom: var(--spacing-xs);
+}
+
+.equipment-type {
+    color: var(--ice-blue);
+    font-size: 0.95rem;
+    margin-bottom: var(--spacing-sm);
+}
+
+.equipment-description {
+    color: var(--ice-gray);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-bottom: var(--spacing-md);
+}
+
+.equipment-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.equipment-price {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ice-blue);
+}
+
+.equipment-price-label {
+    font-size: 0.875rem;
+    color: var(--ice-gray);
+}
+
+.equipment-btn {
+    padding: 10px 20px;
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+    border: none;
+    border-radius: var(--border-radius-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    text-decoration: none;
+    display: inline-block;
+}
+
+.equipment-btn:hover {
+    background: var(--ice-light);
+    transform: translateY(-2px);
+}
+
+/* === EMPTY STATE === */
+.equipment-empty {
+    text-align: center;
+    padding: var(--spacing-xl);
+    color: var(--ice-gray);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 968px) {
+    .equipment-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .equipment-title {
+        font-size: 2rem;
+    }
+    
+    .equipment-grid {
+        grid-template-columns: 1fr;
+    }
+}

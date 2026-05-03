@@ -7,16 +7,17 @@ import BookingPage from './pages/BookingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
-import Navbar from './components/Navbar';
 import api from './api/axios';
 import EquipmentListPage from './pages/EquipmentListPage';
 import EquipmentDetailPage from './pages/EquipmentDetailPage';
 import ShopPage from './pages/ShopPage';
 import SouvenirDetailPage from './pages/SouvenirDetailPage';
 import Footer from './components/Footer';
-import './styles/global.css'; 
 import Header from './components/Header';
-import SwimmingFish from './components/SwimmingFish_WithImage';
+import SwimmingFish from './components/SwimmingFish';
+import './index.css'
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
 
 function App() {
   const [user, setUser] = useState(null);
@@ -37,7 +38,7 @@ function App() {
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <SwimmingFish count={10} />
         <Header user={user} setUser={setUser} />
-        <main style={{ flex: 1}}>   
+        <main style={{ flex: 1 }}>   
           <Routes>
             <Route path="/" element={<HomePage user={user} />} />
             <Route path="/activity/:id" element={<ActivityDetailPage />} />
@@ -48,7 +49,9 @@ function App() {
             <Route path="/gear/:id" element={<EquipmentDetailPage />} />
             <Route path="/shop" element={<ShopPage user={user} cart={cart} setCart={setCart} />} />
             <Route path="/register" element={<RegisterPage setUser={setUser} />} />
-            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile" element={<ProfilePage/>} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password/:uid/:token" element={<ResetPasswordPage />} />
           </Routes>
         </main>
         <Footer />

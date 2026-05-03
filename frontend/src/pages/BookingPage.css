@@ -1,0 +1,334 @@
+/* ===================================
+   BOOKINGPAGE.CSS
+   =================================== */
+
+.booking-container {
+    min-height: 100vh;
+    padding: var(--spacing-xl) var(--spacing-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.booking-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--border-radius-xl);
+    padding: var(--spacing-xl);
+    max-width: 600px;
+    width: 100%;
+    position: relative;
+    z-index: 2; /* Поверх рыбок */
+}
+
+.booking-title {
+    font-size: 2rem;
+    color: var(--ice-blue);
+    margin-bottom: var(--spacing-xs);
+    text-align: center;
+}
+
+.booking-subtitle {
+    color: var(--ice-gray);
+    text-align: center;
+    margin-bottom: var(--spacing-xl);
+}
+
+/* === СЕКЦИИ === */
+.booking-section {
+    margin-bottom: var(--spacing-lg);
+}
+
+.booking-section-title {
+    font-size: 1.25rem;
+    margin-bottom: var(--spacing-md);
+}
+
+/* === СЧЕТЧИК === */
+.booking-counter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+}
+
+.booking-counter-btn {
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid var(--ice-blue);
+    color: var(--ice-blue);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.booking-counter-btn:hover {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+.booking-counter-value {
+    font-size: 2rem;
+    font-weight: 700;
+    min-width: 60px;
+    text-align: center;
+}
+
+/* === ДАТА === */
+.booking-date-label {
+    display: block;
+    margin-bottom: var(--spacing-xs);
+    color: var(--ice-gray);
+}
+
+.booking-date-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: var(--border-radius-sm);
+    color: var(--arctic-white);
+    font-size: 1rem;
+    margin-bottom: var(--spacing-sm);
+    color-scheme: dark;
+}
+
+.booking-date-input:focus {
+    outline: none;
+    border-color: var(--ice-blue);
+}
+
+/* === ВРЕМЯ === */
+.booking-time-buttons {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.booking-time-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: var(--border-radius-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    border: 1px solid #333;
+}
+
+.booking-time-btn.active {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+    border-color: var(--ice-blue);
+}
+
+.booking-time-btn:not(.active) {
+    background: transparent;
+    color: var(--ice-gray);
+}
+
+.booking-time-btn:not(.active):hover {
+    border-color: var(--ice-blue);
+    color: var(--ice-blue);
+}
+
+/* === СНАРЯЖЕНИЕ === */
+.booking-equipment-section {
+    margin-top: var(--spacing-lg);
+}
+
+.booking-equipment-buttons {
+    display: flex;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+}
+
+.booking-add-btn {
+    background: transparent;
+    border: 1px solid var(--ice-blue);
+    color: var(--ice-blue);
+    padding: 10px 20px;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    transition: all var(--transition-base);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font-weight: 600;
+}
+
+.booking-add-btn:hover {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+/* === СКИДКИ === */
+.booking-discounts {
+    margin-top: var(--spacing-lg);
+}
+
+.booking-discount-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm);
+    background: rgba(16, 185, 129, 0.1);
+    border-radius: var(--border-radius-sm);
+    margin-bottom: var(--spacing-xs);
+}
+
+.booking-discount-icon {
+    color: var(--success);
+}
+
+.booking-discount-text {
+    color: var(--success);
+    font-weight: 600;
+}
+
+/* === ФОРМЫ === */
+.booking-forms-section {
+    margin-top: var(--spacing-lg);
+}
+
+.booking-form-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-sm);
+}
+
+.booking-form-icon {
+    color: var(--ice-gray);
+}
+
+.booking-form-link {
+    color: var(--ice-blue);
+    text-decoration: none;
+    transition: color var(--transition-base);
+}
+
+.booking-form-link:hover {
+    color: var(--ice-light);
+}
+
+.booking-form-status {
+    margin-left: auto;
+    color: var(--success);
+}
+
+/* === ИТОГО === */
+.booking-total {
+    margin-top: var(--spacing-xl);
+    padding-top: var(--spacing-lg);
+    border-top: 1px solid var(--card-border);
+}
+
+.booking-total-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: var(--spacing-sm);
+}
+
+.booking-total-label {
+    color: var(--ice-gray);
+}
+
+.booking-total-value {
+    font-weight: 600;
+}
+
+.booking-total-final {
+    font-size: 1.5rem;
+    color: var(--ice-blue);
+    font-weight: 700;
+}
+
+/* === КНОПКА БРОНИРОВАНИЯ === */
+.booking-submit-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+    border: none;
+    border-radius: var(--border-radius-sm);
+    font-size: 1.125rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    margin-top: var(--spacing-md);
+}
+
+.booking-submit-btn:hover {
+    background: var(--ice-light);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-blue);
+}
+
+.booking-submit-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 640px) {
+    .booking-container {
+        padding: var(--spacing-md);
+    }
+    
+    .booking-card {
+        padding: var(--spacing-md);
+    }
+    
+    .booking-title {
+        font-size: 1.5rem;
+    }
+    
+    .booking-time-buttons {
+        flex-direction: column;
+    }
+}
+
+.booking-error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--error);
+    font-size: 0.875rem;
+    margin-top: 6px;
+    padding: 8px 12px;
+    background: rgba(239, 68, 68, 0.1);
+    border-radius: 8px;
+    border-left: 3px solid var(--error);
+}
+
+.booking-date-input.error,
+.booking-add-btn.error {
+    border-color: var(--error) !important;
+    background: rgba(239, 68, 68, 0.05);
+}
+
+.booking-date-input.error:focus {
+    outline: 2px solid var(--error);
+    outline-offset: 2px;
+}
+
+/* Успешная валидация */
+.booking-date-input.success {
+    border-color: var(--success);
+}
+
+/* Анимация появления ошибок */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+.booking-error {
+    animation: shake 0.3s ease-in-out;
+}

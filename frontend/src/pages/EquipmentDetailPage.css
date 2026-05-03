@@ -1,0 +1,217 @@
+/* ===================================
+   EQUIPMENTDETAILPAGE.CSS
+   =================================== */
+
+.equipment-detail-container {
+    min-height: 100vh;
+    padding: var(--spacing-xl) var(--spacing-md);
+}
+
+.equipment-detail-grid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-xl);
+}
+
+/* === ИЗОБРАЖЕНИЯ === */
+.equipment-detail-images {
+    position: relative;
+    z-index: 2;
+}
+
+.equipment-detail-main-image {
+    width: 100%;
+    height: 500px;
+    object-fit: cover;
+    border-radius: var(--border-radius-lg);
+    background: #222;
+}
+
+/* === ИНФОРМАЦИЯ === */
+.equipment-detail-info {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-lg);
+    position: relative;
+    z-index: 2;
+}
+
+.equipment-detail-type {
+    color: var(--ice-blue);
+    font-size: 0.95rem;
+    margin-bottom: var(--spacing-sm);
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.equipment-detail-name {
+    font-size: 2.5rem;
+    margin-bottom: var(--spacing-md);
+}
+
+.equipment-detail-description {
+    color: var(--ice-gray);
+    line-height: 1.8;
+    margin-bottom: var(--spacing-lg);
+}
+
+/* === ЦЕНА === */
+.equipment-detail-price-section {
+    margin-bottom: var(--spacing-lg);
+    padding: var(--spacing-md);
+    background: rgba(59, 130, 246, 0.1);
+    border-radius: var(--border-radius);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.equipment-detail-price {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--ice-blue);
+}
+
+.equipment-detail-price-label {
+    font-size: 0.875rem;
+    color: var(--ice-gray);
+}
+
+/* === ХАРАКТЕРИСТИКИ === */
+.equipment-detail-specs {
+    margin-bottom: var(--spacing-lg);
+}
+
+.equipment-detail-specs-title {
+    font-size: 1.5rem;
+    margin-bottom: var(--spacing-md);
+}
+
+.equipment-detail-specs-list {
+    list-style: none;
+    padding: 0;
+}
+
+.equipment-detail-specs-item {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--spacing-sm) 0;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.equipment-detail-specs-item:last-child {
+    border-bottom: none;
+}
+
+.equipment-detail-specs-label {
+    color: var(--ice-gray);
+}
+
+.equipment-detail-specs-value {
+    font-weight: 600;
+}
+
+/* === НАЛИЧИЕ === */
+.equipment-detail-availability {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm);
+    background: rgba(16, 185, 129, 0.1);
+    border-radius: var(--border-radius-sm);
+    margin-bottom: var(--spacing-md);
+}
+
+.equipment-detail-availability.unavailable {
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.equipment-detail-availability-icon {
+    color: var(--success);
+}
+
+.equipment-detail-availability.unavailable .equipment-detail-availability-icon {
+    color: var(--error);
+}
+
+.equipment-detail-availability-text {
+    color: var(--success);
+    font-weight: 600;
+}
+
+.equipment-detail-availability.unavailable .equipment-detail-availability-text {
+    color: var(--error);
+}
+
+/* === КНОПКИ === */
+.equipment-detail-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.equipment-detail-btn {
+    flex: 1;
+    padding: 16px;
+    border-radius: var(--border-radius-sm);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    border: none;
+    text-decoration: none;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xs);
+}
+
+.equipment-detail-btn-primary {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+.equipment-detail-btn-primary:hover {
+    background: var(--ice-light);
+    transform: translateY(-2px);
+}
+
+.equipment-detail-btn-secondary {
+    background: transparent;
+    border: 1px solid var(--ice-blue);
+    color: var(--ice-blue);
+}
+
+.equipment-detail-btn-secondary:hover {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 968px) {
+    .equipment-detail-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .equipment-detail-name {
+        font-size: 2rem;
+    }
+    
+    .equipment-detail-main-image {
+        height: 350px;
+    }
+}
+
+@media (max-width: 640px) {
+    .equipment-detail-container {
+        padding: var(--spacing-md);
+    }
+    
+    .equipment-detail-name {
+        font-size: 1.75rem;
+    }
+    
+    .equipment-detail-actions {
+        flex-direction: column;
+    }
+}

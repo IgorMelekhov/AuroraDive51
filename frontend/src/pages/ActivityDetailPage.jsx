@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
+import { getImageUrl } from '../utils/imageHelper';
 
 const ActivityDetailPage = () => {
     const { id } = useParams(); 
@@ -33,7 +34,7 @@ const ActivityDetailPage = () => {
             <div style={styles.mainInfo}>
                 <div style={styles.imageSection}>
                     {activity.images.length > 0 ? (
-                        <img src={`http://localhost:8000${activity.images[0].url}`} alt={activity.title} style={styles.mainImage} />
+                        <img src={getImageUrl(activity.images[0].url)} alt={activity.title} style={styles.mainImage} />
                     ) : (
                         <div style={styles.noImage}>Нет фото</div>
                     )}

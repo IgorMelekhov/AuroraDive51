@@ -11,6 +11,11 @@ from .models import (
     UserDocument, UserQualification, DocumentTemplate, BookingDocument, 
     Discount, Souvenir, Requirement
 )
+from .email_utils import (
+    send_booking_approved_email,
+    send_booking_rejected_email,
+    send_booking_paid_email
+)
 
 class UserQualificationInline(admin.TabularInline):
     model = UserQualification
@@ -102,27 +107,59 @@ class ActivityAdmin(admin.ModelAdmin):
         if hasattr(obj, 'course'): return "Курс"
         return "Не задан"
     get_type.short_description = 'Тип'
+    
+@admin.register(Img)
+class ImgAdmin(admin.ModelAdmin):
+    list_display = ('title', 'type', 'image')
+    list_filter = ('type',)  
+    search_fields = ('title', 'description')
 
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ('id', 'activity', 'user_info', 'booking_for_date', 'status', 'total_price')
+    list_display = ('id', 'activity', 'user_info', 'booking_for_date', 'colored_status', 'total_price')
     list_filter = ('status', 'booking_for_date', 'activity')
     search_fields = ('user__email', 'guest_name', 'guest_email')
-    readonly_fields = ('booking_date', 'total_price') 
+    readonly_fields = ('booking_date', 'total_price', 'user_profile_docs') 
     inlines = [RentedEquipmentInline, BookingDocumentInline]
-    actions = ['mark_as_confirmed', 'mark_as_completed', 'mark_as_canceled']
-    readonly_fields = ('booking_date', 'total_price', 'user_profile_docs')
+    
+    # ✅ ACTIONS В СПИСКЕ
+    actions = [
+        'approve_bookings',      
+        'reject_bookings',      
+        'mark_as_paid',          
+        'mark_as_completed',     
+        'mark_as_canceled'       
+    ]
+    
     fieldsets = (
         (None, {'fields': ('activity', 'status', 'total_price')}),
         ('Клиент', {'fields': ('user', 'user_profile_docs')}),
         ('Даты', {'fields': ('booking_for_date', 'booking_date')}),
+        ('При отклонении', {'fields': ('rejection_reason',)}),
+        ('При одобрении', {'fields': ('payment_deadline',)}),
     )
-
+ 
+    def colored_status(self, obj):
+        """Цветной статус"""
+        colors = {
+            'на проверке': '#FFA500',       
+            'ожидает оплаты': '#3B82F6',   
+            'отклонено': '#EF4444',        
+            'оплачено': '#10B981',          
+            'завершено': '#6B7280',        
+            'отменено': '#9CA3AF',         
+        }
+        color = colors.get(obj.status, '#000')
+        return format_html(
+            '<span style="color: {}; font-weight: bold;">{}</span>',
+            color, obj.get_status_display()
+        )
+    colored_status.short_description = 'Статус'
+ 
     def user_profile_docs(self, obj):
         if not obj.user:
             return "Бронирование от гостя (см. приложенные документы ниже)"
         
-        # Собираем дипломы пользователя из его профиля
         quals = obj.user.userqualification_set.all()
         if not quals:
             return "В профиле пользователя нет загруженных дипломов"
@@ -135,64 +172,104 @@ class BookingAdmin(admin.ModelAdmin):
             )
         html += "</ul>"
         return format_html(html)
-
-    user_profile_docs.short_description = "Сертификаты из профиля юзера"
+    user_profile_docs.short_description = "Сертификаты из профиля"
+ 
     def user_info(self, obj):
-        if obj.user: return obj.user.email
+        if obj.user: 
+            return obj.user.email
         return f"{obj.guest_name} (Гость)"
     user_info.short_description = 'Клиент'
-
-    @admin.action(description='Отметить как "подтверждено"')
-    def mark_as_confirmed(self, request, queryset): queryset.update(status='подтверждено')
-    @admin.action(description='Отметить как "завершено"')
-    def mark_as_completed(self, request, queryset): queryset.update(status='завершено')
-    @admin.action(description='Отметить как "отменено"')
-    def mark_as_canceled(self, request, queryset): queryset.update(status='отменено')
-
-@admin.register(Equipment)
-class EquipmentAdmin(admin.ModelAdmin):
-    list_display = ('title', 'type', 'active', 'stock_count')
-    list_filter = ('type', 'active')  
-    search_fields = ('title', 'type__name', 'description')  
-    inlines = [EquipmentStockInline]
+ 
+    # ✅ ACTIONS С EMAIL - ВСЕ ВНУТРИ BookingAdmin!
     
-    def stock_count(self, obj):
-        """Количество складских позиций"""
-        return obj.equipmentstock_set.count()
-    stock_count.short_description = 'Позиций на складе'
+    @admin.action(description='✅ Одобрить (→ ожидает оплаты)')
+    def approve_bookings(self, request, queryset):
+        """Одобряет заявки - переводит в 'ожидает оплаты'"""
+        from django.utils import timezone
+        from datetime import timedelta
+        
+        bookings_to_approve = queryset.filter(status='на проверке')
+        
+        updated_count = 0
+        emailed_count = 0
+        
+        for booking in bookings_to_approve:
+            booking.status = 'ожидает оплаты'
+            booking.payment_deadline = timezone.now() + timedelta(days=3)
+            booking.save()
+            
+            updated_count += 1
+            
+            # ✅ Отправляем email
+            if send_booking_approved_email(booking):
+                emailed_count += 1
+        
+        self.message_user(
+            request, 
+            f'Одобрено {updated_count} заявок. Email отправлен: {emailed_count}.'
+        )
     
-    list_select_related = ('type',)  
-
-@admin.register(Size)
-class SizeAdmin(admin.ModelAdmin):
-    list_display = ('name', 'equipment')
-    inlines = [SizeMeasurementInline]
-
-@admin.register(Order)
-class OrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'order_status', 'total_cost')
-    inlines = [OrderDetailInline]
-
-@admin.register(Review)
-class ReviewAdmin(admin.ModelAdmin):
-    list_display = ('user', 'topic', 'rating', 'status', 'when_written')
-    list_filter = ('status', 'rating')
-    actions = ['publish_reviews', 'reject_reviews']
+    @admin.action(description='❌ Отклонить заявку')
+    def reject_bookings(self, request, queryset):
+        """Отклоняет заявки с причиной"""
+        bookings_to_reject = queryset.filter(status='на проверке')
+        
+        updated_count = 0
+        emailed_count = 0
+        
+        for booking in bookings_to_reject:
+            booking.status = 'отклонено'
+            if not booking.rejection_reason:
+                booking.rejection_reason = 'Не указана (заполните вручную в карточке бронирования)'
+            booking.save()
+            
+            updated_count += 1
+            
+            # ✅ Отправляем email
+            if send_booking_rejected_email(booking):
+                emailed_count += 1
+        
+        self.message_user(
+            request, 
+            f'Отклонено {updated_count} заявок. Email отправлен: {emailed_count}. '
+            f'Не забудьте указать причину отклонения в карточке бронирования!',
+            level='warning'
+        )
     
-    @admin.action(description='Опубликовать')
-    def publish_reviews(self, request, queryset): queryset.update(status='опубликован')
-    @admin.action(description='Отклонить')
-    def reject_reviews(self, request, queryset): queryset.update(status='отклонен')
-
-@admin.register(DocumentTemplate)
-class DocumentTemplateAdmin(admin.ModelAdmin):
-    list_display = ('title', 'active')
-
-@admin.register(Img)
-class ImgAdmin(admin.ModelAdmin):
-    list_display = ('title', 'type', 'image')
-    list_filter = ('type',)  # Фильтр по типам
-    search_fields = ('title', 'description')
+    @admin.action(description='💳 Отметить как "оплачено"')
+    def mark_as_paid(self, request, queryset):
+        """Ручная отметка об оплате"""
+        bookings_to_pay = queryset.exclude(status__in=['оплачено', 'завершено', 'отменено'])
+        
+        updated_count = 0
+        emailed_count = 0
+        
+        for booking in bookings_to_pay:
+            booking.status = 'оплачено'
+            booking.save()
+            
+            updated_count += 1
+            
+            # ✅ Отправляем email
+            if send_booking_paid_email(booking):
+                emailed_count += 1
+        
+        self.message_user(
+            request,
+            f'Отмечено как оплачено: {updated_count} шт. Email отправлен: {emailed_count}.'
+        )
+    
+    @admin.action(description='🎉 Отметить как "завершено"')
+    def mark_as_completed(self, request, queryset):
+        """Тур/курс завершён"""
+        updated = queryset.update(status='завершено')
+        self.message_user(request, f'Отмечено как завершено: {updated} шт.')
+    
+    @admin.action(description='🚫 Отменить бронирование')
+    def mark_as_canceled(self, request, queryset):
+        """Отмена бронирования"""
+        updated = queryset.update(status='отменено')
+        self.message_user(request, f'Отменено: {updated} шт.')
 
 admin.site.register(InstructorProfile)
 admin.site.register(News)

@@ -35,9 +35,11 @@
 /* REVIEWS GRID */
 .reviews-grid {
     display: grid;
+    position: relative;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 24px;
     margin-bottom: 40px;
+    z-index: 2;
 }
 
 /* REVIEW CARD */

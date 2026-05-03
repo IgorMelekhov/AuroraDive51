@@ -1,0 +1,235 @@
+/* ===================================
+   SHOPPAGE.CSS
+   =================================== */
+
+.shop-container {
+    min-height: 100vh;
+    padding: var(--spacing-xl) var(--spacing-md);
+}
+
+/* === HEADER === */
+.shop-header {
+    text-align: center;
+    margin-bottom: var(--spacing-xl);
+}
+
+.shop-title {
+    font-size: 3rem;
+    margin-bottom: var(--spacing-sm);
+}
+
+.shop-subtitle {
+    color: var(--ice-gray);
+    font-size: 1.25rem;
+}
+
+/* === GRID === */
+.shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-xl);
+}
+
+/* === SOUVENIR CARD === */
+.souvenir-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    transition: all var(--transition-base);
+    position: relative;
+    z-index: 2;
+}
+
+.souvenir-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--ice-blue);
+    box-shadow: 0 12px 40px rgba(59, 130, 246, 0.15);
+}
+
+.souvenir-image {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    background: #222;
+}
+
+.souvenir-content {
+    padding: var(--spacing-md);
+}
+
+.souvenir-title {
+    font-size: 1.25rem;
+    margin-bottom: var(--spacing-xs);
+    line-height: 1.3;
+}
+
+.souvenir-description {
+    color: var(--ice-gray);
+    font-size: 0.95rem;
+    margin-bottom: var(--spacing-sm);
+    line-height: 1.5;
+}
+
+.souvenir-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: var(--spacing-md);
+}
+
+.souvenir-price {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ice-blue);
+}
+
+.souvenir-actions {
+    display: flex;
+    gap: var(--spacing-xs);
+}
+
+.souvenir-btn {
+    padding: 10px 20px;
+    border-radius: var(--border-radius-sm);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    border: none;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.souvenir-btn-primary {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+.souvenir-btn-primary:hover {
+    background: var(--ice-light);
+    transform: translateY(-2px);
+}
+
+.souvenir-btn-secondary {
+    background: transparent;
+    border: 1px solid var(--ice-blue);
+    color: var(--ice-blue);
+}
+
+.souvenir-btn-secondary:hover {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+}
+
+/* === CART === */
+.shop-cart {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--card-bg);
+    border-top: 1px solid var(--card-border);
+    padding: var(--spacing-md);
+    z-index: 50;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.shop-cart-content {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.shop-cart-info {
+    display: flex;
+    gap: var(--spacing-lg);
+    align-items: center;
+}
+
+.shop-cart-count {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.shop-cart-total {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ice-blue);
+}
+
+.shop-cart-btn {
+    background: var(--ice-blue);
+    color: var(--arctic-white);
+    padding: 12px 32px;
+    border-radius: var(--border-radius-sm);
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all var(--transition-base);
+}
+
+.shop-cart-btn:hover {
+    background: var(--ice-light);
+    transform: translateY(-2px);
+}
+
+/* === EMPTY STATE === */
+.shop-empty {
+    text-align: center;
+    padding: var(--spacing-xl);
+    color: var(--ice-gray);
+}
+
+.shop-empty-icon {
+    font-size: 4rem;
+    margin-bottom: var(--spacing-md);
+}
+
+.shop-empty-title {
+    font-size: 1.5rem;
+    margin-bottom: var(--spacing-sm);
+}
+
+/* === LOADING === */
+.shop-loading {
+    text-align: center;
+    padding: var(--spacing-xl);
+}
+
+/* === RESPONSIVE === */
+@media (max-width: 968px) {
+    .shop-grid {
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .shop-title {
+        font-size: 2rem;
+    }
+    
+    .shop-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .shop-cart-content {
+        flex-direction: column;
+        gap: var(--spacing-sm);
+    }
+    
+    .shop-cart-info {
+        flex-direction: column;
+        gap: var(--spacing-sm);
+        text-align: center;
+    }
+    
+    .shop-cart-btn {
+        width: 100%;
+    }
+}

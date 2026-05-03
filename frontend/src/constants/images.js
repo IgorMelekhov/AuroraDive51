@@ -1,6 +1,9 @@
 // src/constants/images.js
 
-const BASE_URL = 'http://localhost:8000';
+// Используем текущий домен вместо хардкода localhost!
+const BASE_URL = typeof window !== 'undefined' 
+    ? window.location.origin 
+    : (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000');
 
 export const STATIC_IMAGES = {
     hero: [

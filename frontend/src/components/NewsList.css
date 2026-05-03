@@ -4,6 +4,7 @@
     padding: 60px 0;
     border-top: 1px solid #222;
     background: var(--deep-ocean, #050505);
+    z-index: 2;
 }
 
 .news-container {
